@@ -5,6 +5,7 @@ import { OCEAN, playSlots } from './games/slots';
 import { bjDeal } from './games/blackjack';
 import { vpDeal } from './games/video-poker';
 import { bacBetSchema, playBaccarat } from './games/baccarat';
+import { diceBetSchema, playDice } from './games/dice';
 import { VERIFIERS, sharedRoundInputs, verify } from './verify';
 
 const SEED = 'f'.repeat(64);
@@ -99,5 +100,14 @@ describe('vérificateurs des jeux', () => {
     const { outcome } = playBaccarat(bacBetSchema.parse({ tie: 1 }), fairDraws(SEED, 'c', 9));
     expect(r.lines[0]!.value).toBe(`${outcome.player.join(' ')} → ${outcome.playerTotal}`);
     expect(r.lines[1]!.value).toBe(`${outcome.banker.join(' ')} → ${outcome.bankerTotal}`);
+  });
+
+  it('dés : tirage identique au serveur', () => {
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 4, game: 'dice' });
+    const { outcome } = playDice(
+      diceBetSchema.parse({ amount: 1, chance: 5_000 }),
+      fairDraws(SEED, 'c', 4),
+    );
+    expect(r.lines[0]!.value).toBe((outcome.roll / 100).toFixed(2).replace('.', ','));
   });
 });
