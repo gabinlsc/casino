@@ -61,6 +61,7 @@ const READY = new Set([
   'dice',
   'wheel',
   'plinko',
+  'crash',
 ]);
 
 export const GAMES: GameInfo[] = [

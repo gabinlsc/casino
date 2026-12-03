@@ -1,7 +1,7 @@
 'use client';
 
 import { TRAINING_BALANCE, type PlayResponse, type StepResponse } from '@casino/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, request } from './api';
 import { useCasino } from '@/components/CasinoProvider';
 import { toastError } from './toast';
@@ -89,7 +89,13 @@ export function useStepGame<B, V>(gameId: string) {
   const [training, setTraining] = useState(false);
   const [trainingLeft, setTrainingLeft] = useState<number | null>(null);
   const [fakeBalance, setFakeBalance] = useState(TRAINING_BALANCE);
-  const [round, setRound] = useState<StepResponse<V> | null>(null);
+  const [round, setRoundState] = useState<StepResponse<V> | null>(null);
+  // La manche la plus récente, lue par `act` même juste après `start` (avant un nouveau rendu).
+  const roundRef = useRef<StepResponse<V> | null>(null);
+  const setRound = useCallback((r: StepResponse<V> | null) => {
+    roundRef.current = r;
+    setRoundState(r);
+  }, []);
   const [busy, setBusy] = useState(false);
   const userId = me?.user?.id;
 
@@ -107,13 +113,18 @@ export function useStepGame<B, V>(gameId: string) {
         }
       })
       .catch(() => undefined);
-  }, [gameId, userId]);
+  }, [gameId, userId, setRound]);
 
   const balance = training ? fakeBalance : (me?.wallet?.balance ?? 0);
 
   const send = useCallback(
-    async (path: string, body: object, prevStake: number): Promise<StepResponse<V> | null> => {
-      setBusy(true);
+    async (
+      path: string,
+      body: object,
+      prevStake: number,
+      background = false,
+    ): Promise<StepResponse<V> | null> => {
+      if (!background) setBusy(true);
       try {
         let res: StepResponse<V>;
         try {
@@ -123,22 +134,22 @@ export function useStepGame<B, V>(gameId: string) {
             res = await post<StepResponse<V>>(path, body);
           else throw e;
         }
-        if (training) {
+        if (training && !res.replayed) {
           if (res.trainingLeft !== undefined) setTrainingLeft(res.trainingLeft);
           setFakeBalance((b) => b - (res.stake - prevStake) + (res.done ? res.payout! : 0));
           // Dernière partie gratuite terminée : retour au solde réel.
           if (res.done && res.trainingLeft === 0) setTraining(false);
-        } else if (me?.wallet) setWallet({ ...me.wallet, balance: res.balance });
+        } else if (!training && me?.wallet) setWallet({ ...me.wallet, balance: res.balance });
         setRound(res);
         return res;
       } catch (e) {
-        toastError(e);
+        if (!background) toastError(e);
         return null;
       } finally {
-        setBusy(false);
+        if (!background) setBusy(false);
       }
     },
-    [training, me?.wallet, setWallet],
+    [training, me?.wallet, setWallet, setRound],
   );
 
   const start = useCallback(
@@ -151,16 +162,23 @@ export function useStepGame<B, V>(gameId: string) {
     [send, gameId, training],
   );
 
+  /**
+   * Une décision. `background` : requête silencieuse (ni indicateur d'attente ni message d'erreur), pour les
+   * attentes longues d'un jeu en temps réel ; une erreur renvoie simplement null.
+   */
   const act = useCallback(
-    (action: unknown, step: number) =>
-      round
+    (action: unknown, step: number, background = false) => {
+      const r = roundRef.current;
+      return r
         ? send(
             `/games/${gameId}/act`,
-            { roundId: round.roundId, step, action, ...(training ? { training: true } : {}) },
-            round.stake,
+            { roundId: r.roundId, step, action, ...(training ? { training: true } : {}) },
+            r.stake,
+            background,
           )
-        : Promise.resolve(null),
-    [send, gameId, training, round],
+        : Promise.resolve(null);
+    },
+    [send, gameId, training],
   );
 
   return {
