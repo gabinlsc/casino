@@ -64,11 +64,11 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Équité prouvable
 
-| Point                                                      | État | Preuve |
-| ---------------------------------------------------------- | ---- | ------ |
-| Graine serveur engagée avant la mise, graine client, nonce | ❌   |        |
-| Conversion sans biais (rejet), distribution vérifiée       | ❌   |        |
-| Page « Vérifier une partie » dans le navigateur            | ❌   |        |
+| Point                                                      | État | Preuve                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Graine serveur engagée avant la mise, graine client, nonce | ✅   | `fair.integration.test.ts` : empreinte seule jusqu'à la rotation (graine chiffrée au repos, AES-256-GCM), nonces uniques sous concurrence, rotation refusée pendant une partie en cours, tables partagées : empreinte publiée avant, graine révélée après |
+| Conversion sans biais (rejet), distribution vérifiée       | ✅   | `fair.test.ts` : HMAC comparé à `node:crypto`, rejet testé valeur par valeur et par propriétés (fast-check), χ² (37 cases, réels, 24 permutations de Fisher-Yates, pondéré), vecteur figé                                                                 |
+| Page « Vérifier une partie » dans le navigateur            | ✅   | `e2e/verifier.spec.ts` (ordinateur et téléphone, axe) : bloc HMAC et entiers identiques au calcul de `node:crypto` ; chaque jeu y ajoute son vérificateur                                                                                                 |
 
 ### Fiabilité et exploitation
 

@@ -5,3 +5,5 @@ export * from './health';
 export * from './names';
 export * from './responsible';
 export * from './time';
+export * from './fair';
+export * from './verify';

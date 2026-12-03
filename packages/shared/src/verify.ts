@@ -1,0 +1,73 @@
+import { type Draws, fairBlock, fairDraws, hashSeed, newDeck, roundClientSeed } from './fair';
+
+/**
+ * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
+ * tirage avec exactement le code utilisé par le serveur. Chaque jeu ajoute le sien ici.
+ */
+export interface VerifyLine {
+  label: string;
+  value: string;
+}
+
+export interface Verifier {
+  id: string;
+  label: string;
+  /** Table partagée : la graine client est publique (`jeu-n° de manche`) et le nonce vaut 0. */
+  shared?: boolean;
+  run: (draws: Draws) => VerifyLine[];
+}
+
+const CARD_ORDER = newDeck();
+
+export const VERIFIERS: Verifier[] = [
+  {
+    id: 'entier',
+    label: 'Entiers bruts (32 bits)',
+    run: (d) => [
+      { label: '8 premiers entiers', value: Array.from({ length: 8 }, () => d.u32()).join(' ') },
+    ],
+  },
+  {
+    id: 'cartes',
+    label: 'Jeu de 52 cartes mélangé',
+    run: (d) => [{ label: 'Ordre des cartes', value: d.shuffle(CARD_ORDER).join(' ') }],
+  },
+];
+
+export interface VerifyInput {
+  serverSeed: string;
+  clientSeed: string;
+  nonce: number;
+  game: string;
+  /** Empreinte publiée avant la partie (facultative) : comparée à SHA-256(graine serveur). */
+  expectedHash?: string;
+}
+
+export interface VerifyResult {
+  hash: string;
+  /** Null si aucune empreinte attendue n'a été fournie. */
+  hashMatches: boolean | null;
+  lines: VerifyLine[];
+  /** Premier bloc HMAC en hexadécimal, pour une vérification à la main. */
+  firstBlock: string;
+}
+
+export function verify(input: VerifyInput): VerifyResult {
+  const v = VERIFIERS.find((x) => x.id === input.game);
+  if (!v) throw new Error(`jeu inconnu : ${input.game}`);
+  const hash = hashSeed(input.serverSeed);
+  const expected = input.expectedHash?.trim().toLowerCase();
+  return {
+    hash,
+    hashMatches: expected ? expected === hash : null,
+    lines: v.run(fairDraws(input.serverSeed, input.clientSeed, input.nonce)),
+    firstBlock: Array.from(fairBlock(input.serverSeed, input.clientSeed, input.nonce, 0), (b) =>
+      b.toString(16).padStart(2, '0'),
+    ).join(''),
+  };
+}
+
+/** Graine client et nonce d'une manche de table partagée. */
+export function sharedRoundInputs(game: string, roundId: number): { clientSeed: string; nonce: 0 } {
+  return { clientSeed: roundClientSeed(game, roundId), nonce: 0 };
+}

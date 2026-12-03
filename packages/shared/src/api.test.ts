@@ -6,6 +6,7 @@ import {
   limitSchema,
   pauseSchema,
   renameSchema,
+  rotateSeedSchema,
 } from './api';
 
 describe('contrats de l’API', () => {
@@ -36,5 +37,14 @@ describe('contrats de l’API', () => {
     expect(adultSchema.safeParse({}).success).toBe(false);
     expect(deleteAccountSchema.safeParse({ confirm: 'Bob' }).success).toBe(true);
     expect(deleteAccountSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('équité : rotation de graine', () => {
+  it('graine client facultative, au bon format', () => {
+    expect(rotateSeedSchema.safeParse({}).success).toBe(true);
+    expect(rotateSeedSchema.safeParse({ clientSeed: 'abc-DEF_9' }).success).toBe(true);
+    expect(rotateSeedSchema.safeParse({ clientSeed: 'a b' }).success).toBe(false);
+    expect(rotateSeedSchema.safeParse({ clientSeed: '' }).success).toBe(false);
   });
 });

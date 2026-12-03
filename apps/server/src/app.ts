@@ -10,6 +10,7 @@ import { redisIsUp, type Redis } from './redis';
 import { registerSession } from './plugins/session';
 import { registerAccountRoutes } from './routes/account';
 import { registerWalletRoutes } from './routes/wallet';
+import { registerFairRoutes } from './routes/fair';
 import { createServices, type Services } from './services';
 
 declare module 'fastify' {
@@ -124,6 +125,7 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
         meExtras: async (userId) => ({ wallet: await services.wallet.view(userId) }),
       });
       registerWalletRoutes(api, services.wallet);
+      registerFairRoutes(api, services.fair);
       done();
     },
     { prefix: '/api' },
