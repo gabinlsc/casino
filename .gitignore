@@ -14,3 +14,6 @@ apps/web/AGENTS.md
 # Tests de bout en bout
 test-results/
 playwright-report/
+
+# Instantané Redis local
+dump.rdb

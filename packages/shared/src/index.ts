@@ -10,3 +10,4 @@ export * from './verify';
 export * from './games/catalog';
 export * from './games/roulette';
 export * from './games/play';
+export * from './games/slots';

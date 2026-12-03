@@ -50,14 +50,14 @@ const g = (
 });
 
 /** Jeux livrés (les autres sont annoncés « Bientôt »). */
-const READY = new Set(['roulette']);
+const READY = new Set(['roulette', 'slots-fruits', 'slots-ocean', 'slots-space']);
 
 export const GAMES: GameInfo[] = [
   // prettier-ignore
   ...[
-    g('slots-fruits', 'Fruits Pop', 'machines', 'La machine à fruits, 5 rouleaux et 20 lignes.', 96, 'banana', 1_000),
-    g('slots-ocean', 'Océan', 'machines', 'Plongée en eaux profondes, jokers et tours gratuits.', 96, 'sky', 1_000),
-    g('slots-space', 'Cosmos', 'machines', 'Planètes alignées, gros multiplicateurs.', 96, 'lilac', 1_000),
+    g('slots-fruits', 'Fruits Pop', 'machines', 'La machine à fruits, 5 rouleaux et 20 lignes.', 96.0, 'banana', 1_000),
+    g('slots-ocean', 'Océan', 'machines', 'Plongée en eaux profondes, jokers et tours gratuits.', 96.01, 'sky', 1_000),
+    g('slots-space', 'Cosmos', 'machines', 'Planètes alignées, gros multiplicateurs.', 95.99, 'lilac', 1_000),
     g('roulette', 'Roulette européenne', 'tables', 'Un seul zéro, toutes les mises classiques.', 97.3, 'mint', 10_000),
     g('blackjack', 'Blackjack', 'tables', '6 jeux, la banque reste sur 17 souple, 3 pour 2.', 99.5, 'coral', 5_000),
     g('video-poker', 'Vidéo poker', 'tables', 'Jacks or Better 9/6, à vous de garder les bonnes cartes.', 99.54, 'peach', 1_000),

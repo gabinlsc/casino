@@ -3,12 +3,15 @@ import type pg from 'pg';
 import type { FastifyInstance } from 'fastify';
 import {
   STARTING_CHIPS,
+  OCEAN,
   fairDraws,
+  playSlots,
   roulettePayout,
   spinRoulette,
   type FairState,
   type PlayResponse,
   type RouletteOutcome,
+  type SlotOutcome,
 } from '@casino/shared';
 import { buildApp } from './app';
 import { auditLedger } from './wallet/audit';
@@ -145,5 +148,46 @@ describe.skipIf(!TEST_DB)('moteur de jeu : roulette', () => {
     expect(await app.casino.wallet.balance(id)).toBe(STARTING_CHIPS);
     const exp = (await c.get('/api/me/export')).json<{ training: unknown[]; plays: unknown[] }>();
     expect(exp.training).toEqual([{ game: 'roulette', used: 5 }]);
+  });
+
+  it('machines à sous : mise totale = 20 lignes, gain recalculable, maximum par machine', async () => {
+    const { c } = await client();
+    let balance = STARTING_CHIPS;
+    const results: PlayResponse<SlotOutcome>[] = [];
+    for (let i = 0; i < 30; i++) {
+      const res = await c.post('/api/games/slots-ocean/play', {
+        requestId: rid(),
+        bet: { lineBet: 2 },
+      });
+      expect(res.statusCode).toBe(200);
+      const r = res.json<PlayResponse<SlotOutcome>>();
+      expect(r.stake).toBe(40);
+      balance += r.payout - 40;
+      expect(r.balance).toBe(balance);
+      results.push(r);
+    }
+    const revealed = (await c.post('/api/fair/rotate')).json<FairState>().revealed[0]!;
+    for (const r of results) {
+      const again = playSlots(
+        OCEAN,
+        { lineBet: 2 },
+        fairDraws(revealed.serverSeed, revealed.clientSeed, r.fair!.nonce),
+      );
+      expect(r.outcome).toEqual(again.outcome);
+      expect(r.payout).toBe(again.payout);
+    }
+    // 51 × 20 = 1 020 > 1 000 jetons.
+    const max = await c.post('/api/games/slots-fruits/play', {
+      requestId: rid(),
+      bet: { lineBet: 51 },
+    });
+    expect(max.json()).toMatchObject({ code: 'max_bet' });
+    const ok = await c.post('/api/games/slots-space/play', {
+      requestId: rid(),
+      bet: { lineBet: 50 },
+    });
+    expect(ok.json()).toMatchObject({ stake: 1_000 });
+    expect((await c.get('/api/games/slots-fruits')).json()).toEqual({ trainingLeft: 5 });
+    expect((await auditLedger(pool)).ok).toBe(true);
   });
 });

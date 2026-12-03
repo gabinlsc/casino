@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { fairDraws, newDeck, roundDraws } from './fair';
+import { OCEAN, playSlots } from './games/slots';
 import { VERIFIERS, sharedRoundInputs, verify } from './verify';
 
 const SEED = 'f'.repeat(64);
@@ -53,5 +54,22 @@ describe('vérificateurs des jeux', () => {
     const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 3, game: 'roulette' });
     const n = fairDraws(SEED, 'c', 3).int(37);
     expect(r.lines[0]!.value.startsWith(`${n} (`)).toBe(true);
+  });
+
+  it('machines à sous : arrêts, grille et gain identiques au serveur, tours gratuits compris', () => {
+    // Cherche un nonce qui déclenche les tours gratuits de l'Océan.
+    let nonce = 0;
+    while (playSlots(OCEAN, { lineBet: 1 }, fairDraws(SEED, 'c', nonce)).outcome.freeSpins === 0)
+      nonce++;
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce, game: 'slots-ocean' });
+    const play = playSlots(OCEAN, { lineBet: 1 }, fairDraws(SEED, 'c', nonce));
+    expect(r.lines).toHaveLength(12);
+    expect(r.lines[0]!.value).toContain(`arrêts ${play.outcome.spins[0]!.stops.join(' ')}`);
+    expect(r.lines[10]!.label).toBe('Tour gratuit 10');
+    expect(r.lines.at(-1)).toEqual({
+      label: 'Gain pour 1 jeton par ligne',
+      value: String(play.payout),
+    });
+    expect(VERIFIERS.find((v) => v.id === 'slots-space')?.label).toBe('Machine à sous Cosmos');
   });
 });

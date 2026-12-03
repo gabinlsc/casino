@@ -1,5 +1,7 @@
 import { type Draws, fairBlock, fairDraws, hashSeed, newDeck, roundClientSeed } from './fair';
 import { pocketColor, spinRoulette } from './games/roulette';
+import { SLOT_MACHINES, playSlots } from './games/slots';
+import { gameById } from './games/catalog';
 
 /**
  * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
@@ -36,6 +38,23 @@ export const VERIFIERS: Verifier[] = [
       return [{ label: 'Case tirée', value: `${n} (${pocketColor(n)})` }];
     },
   },
+  ...Object.values(SLOT_MACHINES).map((m): Verifier => ({
+    id: m.id,
+    label: `Machine à sous ${gameById(m.id)?.name ?? m.id}`,
+    run: (d) => {
+      const { outcome, payout } = playSlots(m, { lineBet: 1 }, d);
+      const name = (id: string) => m.symbols.find((x) => x.id === id)?.name ?? id;
+      return [
+        ...outcome.spins.map((s, i) => ({
+          label: i === 0 ? 'Tour payant' : `Tour gratuit ${i}`,
+          value: `arrêts ${s.stops.join(' ')} · ${[0, 1, 2]
+            .map((r) => s.grid.map((col) => name(col[r]!)).join(' | '))
+            .join(' / ')}`,
+        })),
+        { label: 'Gain pour 1 jeton par ligne', value: String(payout) },
+      ];
+    },
+  })),
   {
     id: 'cartes',
     label: 'Jeu de 52 cartes mélangé',
