@@ -72,13 +72,13 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Fiabilité et exploitation
 
-| Point                                                                | État | Preuve                                  |
-| -------------------------------------------------------------------- | ---- | --------------------------------------- |
-| Santé `/api/health`, métriques Prometheus privées                    | ✅   | `app.test.ts`, `db.integration.test.ts` |
-| Migrations sous verrou, rejouables, annulées en cas d'erreur         | ✅   | `db.integration.test.ts`                |
-| Déploiement en une commande, idempotent, intégré au nginx existant   | ❌   |                                         |
-| Sauvegardes quotidiennes vérifiées, restauration, copie hors serveur | ❌   |                                         |
-| Premier déploiement réel                                             | ❌   |                                         |
+| Point                                                                | État | Preuve                                                                                                                                                            |
+| -------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Santé `/api/health`, métriques Prometheus privées                    | ✅   | `app.test.ts`, `db.integration.test.ts`                                                                                                                           |
+| Migrations sous verrou, rejouables, annulées en cas d'erreur         | ✅   | `db.integration.test.ts`                                                                                                                                          |
+| Déploiement en une commande, idempotent, intégré au nginx existant   | ⚠️   | `deploy.sh` exécuté en entier (`cat deploy.sh                                                                                                                     | bash`) sur un hôte simulé : nginx déjà sur 80/443, port 3200 occupé (→ 3201/3202), réseau `glsc-games_default`, HTTPS via nginx, `/metrics` en 404, relance idempotente. Pas encore lancé sur le VPS (certbot réel non testé) |
+| Sauvegardes quotidiennes vérifiées, restauration, copie hors serveur | ⚠️   | `backup`, `backups`, `restore` testés sur ce même hôte simulé (table témoin restaurée) ; copie hors serveur prise en charge mais `BACKUP_REMOTE` **à configurer** |
+| Premier déploiement réel                                             | ❌   |                                                                                                                                                                   |
 
 ### Sécurité
 

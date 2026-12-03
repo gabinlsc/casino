@@ -45,3 +45,36 @@ Chaque PR suit [`docs/DOD.md`](docs/DOD.md) : CI verte (audit des dépendances b
 d'intégration contre un vrai Postgres et un vrai Redis avec seuils de couverture, build, images Docker, e2e
 Playwright avec axe-core et zéro violation de CSP). Le document contient aussi l'audit honnête du produit, point
 par point, avec sa preuve.
+
+## Déploiement (VPS Ubuntu/Debian)
+
+L'enregistrement DNS **A** `casino.glsc.fr` doit pointer vers l'IP du serveur (la même que `glsc.fr`) avant le
+premier déploiement : sans lui, Let's Encrypt refuse le certificat et le script annule ses changements.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gabinlsc/casino/main/deploy.sh \
+  | sudo DOMAIN=casino.glsc.fr ACME_EMAIL=toi@exemple.fr bash
+```
+
+Idempotent : la même commande met à jour. Les secrets sont générés sur le serveur dans `/opt/casino/.env` et
+conservés entre les mises à jour.
+
+- **nginx de la machine** (s'il occupe déjà 80/443, comme sur glsc.fr) : le script **ne coupe rien**. Il ajoute un
+  seul fichier pour le domaine, obtient le certificat avec certbot (renouvellement automatique), teste avec
+  `nginx -t` avant de recharger et **annule ses changements en cas d'erreur**. Le site et l'API n'écoutent que sur
+  `127.0.0.1` (3200 et 3201 par défaut ; un port déjà pris est sauté et le choix est mémorisé). WebSocket,
+  `/metrics` masqué, `X-Forwarded-For` écrasé par l'IP réelle, IPv6 seulement si la machine le gère, syntaxe HTTP/2
+  selon la version de nginx.
+- **Caddy intégré** sur une machine vierge (HTTPS automatique). Forcer : `PROXY=nginx` ou `PROXY=caddy`.
+- **Jeux de glsc.fr** : si le réseau Docker `glsc-games_default` existe, le serveur le rejoint (profils communs via
+  `http://profiles:3301`, résultats dans `/var/lib/glsc-games/casino/results.jsonl`). `GLSC_GAMES=0` pour s'en passer.
+- **Sauvegardes** : chaque nuit à 3 h 37, dump Postgres compressé, vérifié (`pg_restore --list`), gardé 14 jours dans
+  `/var/backups/casino`. Postgres est la seule source de vérité des soldes ; Redis n'est pas sauvegardé.
+
+```bash
+… | sudo bash -s -- status | logs | down
+… | sudo bash -s -- backup                      # sauvegarde immédiate
+… | sudo bash -s -- backups                     # liste
+… | sudo bash -s -- restore /var/backups/casino/casino-AAAAMMJJ-HHMMSS.dump
+… | sudo bash -s -- env BACKUP_REMOTE=utilisateur@machine:/chemin   # copie hors du serveur (rsync/SSH)
+```
