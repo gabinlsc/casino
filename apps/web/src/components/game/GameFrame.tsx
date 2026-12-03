@@ -68,7 +68,9 @@ export function GameFrame({
               <strong className="font-display text-xl" data-testid="game-balance">
                 {formatChips(balance)}
               </strong>
-              <span className="ml-2 text-sm">· mise max. {formatChips(info.maxBet ?? 0)}</span>
+              {info.maxBet !== null && (
+                <span className="ml-2 text-sm">· mise max. {formatChips(info.maxBet)}</span>
+              )}
             </p>
             <label className="flex items-center gap-2 text-sm font-bold">
               <input
@@ -109,8 +111,15 @@ export function GameFrame({
         </h2>
         <div className="space-y-2 [&_li]:ml-5 [&_li]:list-disc">{rules}</div>
         <p className="mt-3 text-sm">
-          Retour théorique au joueur : <strong>{info.rtp?.toLocaleString('fr-FR')} %</strong>. Mise
-          maximale : {formatChips(info.maxBet ?? 0)} jetons. Jetons virtuels, sans aucune valeur.
+          {info.rtp !== null && info.maxBet !== null ? (
+            <>
+              Retour théorique au joueur : <strong>{info.rtp.toLocaleString('fr-FR')} %</strong>.
+              Mise maximale : {formatChips(info.maxBet)} jetons.{' '}
+            </>
+          ) : (
+            <>Jeu entre joueurs : le casino ne prend aucune commission. </>
+          )}
+          Jetons virtuels, sans aucune valeur.
         </p>
       </section>
     </main>

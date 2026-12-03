@@ -65,6 +65,8 @@ const READY = new Set([
   'mines',
   'roulette-live',
   'blackjack-live',
+  'poker-cash',
+  'poker-sng',
 ]);
 
 export const GAMES: GameInfo[] = [
@@ -85,7 +87,7 @@ export const GAMES: GameInfo[] = [
     g('roulette-live', 'Roulette en direct', 'direct', 'Une bille toutes les 30 secondes, avec tout le monde.', 97.3, 'mint', 10_000, true),
     g('blackjack-live', 'Blackjack en direct', 'direct', 'Cinq places autour du croupier.', 99.6, 'coral', 5_000, true),
     g('poker-cash', 'Poker — tables', 'poker', 'Texas Hold’em sans limite, 6 joueurs, sans commission.', null, 'sky', null, true),
-    g('poker-sng', 'Poker — Sit & Go', 'poker', 'Tournoi à 6, les deux premiers sont payés.', null, 'lilac', null, true),
+    g('poker-sng', 'Poker — Sit & Go', 'poker', 'Tournoi jusqu’à 6 joueurs, sans commission : tout est redistribué.', null, 'lilac', null, true),
   ],
 ];
 

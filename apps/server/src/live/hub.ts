@@ -45,6 +45,8 @@ export function attachLiveHub(
     tables: (id: string) => LiveTable | undefined;
     /** Branche l'émission sur les tables (y compris celles créées plus tard). */
     bindEmit: (emit: Emit) => void;
+    /** Un joueur se connecte (1er onglet) ou se déconnecte (dernier onglet). */
+    presence?: (userId: string, online: boolean) => void;
   },
 ): LiveServer {
   const origin = new URL(opts.publicUrl).origin;
@@ -84,6 +86,14 @@ export function attachLiveHub(
     'connection',
     (socket: Socket<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, SocketData>) => {
       const userId = socket.data.userId;
+      if (userId) {
+        // Présence : on compte les onglets du joueur (salon user:<id>) ; le premier connecte, le dernier déconnecte.
+        if ((io.sockets.adapter.rooms.get(`user:${userId}`)?.size ?? 0) === 1)
+          opts.presence?.(userId, true);
+        socket.on('disconnect', () => {
+          if (!io.sockets.adapter.rooms.get(`user:${userId}`)?.size) opts.presence?.(userId, false);
+        });
+      }
 
       socket.on('join', async (raw: unknown, ack?: Ack) => {
         const id = tableOf(raw);

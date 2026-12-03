@@ -1,6 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { fairDraws, newDeck, roundDraws, shuffledShoe } from './fair';
+import { fairDraws, newDeck, roundDraws, shuffledShoe, type Card } from './fair';
+import { pkDeal } from './poker/holdem';
 import { OCEAN, playSlots } from './games/slots';
 import { bjDeal } from './games/blackjack';
 import { vpDeal } from './games/video-poker';
@@ -82,6 +83,27 @@ describe('vérificateurs des jeux', () => {
       shuffledShoe(roundDraws(SEED, 'blackjack-live', 4), 6).slice(0, 60),
     );
     expect(VERIFIERS.find((v) => v.id === 'blackjack-live')?.shared).toBe(true);
+    // Poker : le paquet affiché redonne les cartes privées et le tableau de la main.
+    for (const game of ['poker-cash', 'poker-sng'] as const) {
+      const pk = verify({ serverSeed: SEED, game, ...sharedRoundInputs(game, 12) });
+      const deck = roundDraws(SEED, game, 12).shuffle(newDeck());
+      expect(pk.lines[0]!.value.split(' ')).toEqual(deck);
+      const h = pkDeal(
+        [
+          { id: 'a', name: 'A', stack: 100 },
+          null,
+          { id: 'b', name: 'B', stack: 100 },
+          { id: 'c', name: 'C', stack: 100 },
+        ],
+        2,
+        { small: 1, big: 2 },
+        pk.lines[0]!.value.split(' ') as Card[],
+      );
+      // Petite blind à la place 4 (c), puis a, puis b (bouton).
+      expect(h.seats[3]!.hole).toEqual([deck[0], deck[3]]);
+      expect(h.seats[0]!.hole).toEqual([deck[1], deck[4]]);
+      expect(h.seats[2]!.hole).toEqual([deck[2], deck[5]]);
+    }
   });
 
   it('machines à sous : arrêts, grille et gain identiques au serveur, tours gratuits compris', () => {

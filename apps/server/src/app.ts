@@ -13,6 +13,7 @@ import { registerWalletRoutes } from './routes/wallet';
 import { registerFairRoutes } from './routes/fair';
 import { registerGameRoutes } from './routes/games';
 import { registerLiveRoutes } from './routes/live';
+import { registerPokerRoutes } from './routes/poker';
 import { attachLiveHub } from './live/hub';
 import { createServices, type Services } from './services';
 
@@ -135,6 +136,15 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
       registerWalletRoutes(api, services.wallet);
       registerFairRoutes(api, services.fair);
       registerGameRoutes(api, services.games);
+      registerPokerRoutes(api, {
+        cash: services.pokerCash,
+        sng: services.pokerSng,
+        history: services.pokerHistory,
+        ipTag: services.ipTag,
+        games: services.games,
+        users: services.users,
+        db: deps.db,
+      });
       registerLiveRoutes(api, {
         roulette: services.roulette,
         blackjack: services.blackjack,
@@ -151,6 +161,7 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
     chat: services.chat,
     tables: services.liveTable,
     bindEmit: services.bindLive,
+    presence: services.presence,
   });
   return app;
 }

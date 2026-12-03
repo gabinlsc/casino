@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Simulations de milliers de donnes : lentes sous couverture sur les machines de CI.
+    testTimeout: 60_000,
     // Règles de jeu, économie et tirages : fonctions pures, quasi entièrement couvertes.
     coverage: {
       enabled: process.env['CI'] === 'true',

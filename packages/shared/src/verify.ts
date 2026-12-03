@@ -112,6 +112,23 @@ export const VERIFIERS: Verifier[] = [
       ];
     },
   },
+  ...(['poker-cash', 'poker-sng'] as const).map((id): Verifier => ({
+    id,
+    label:
+      id === 'poker-cash' ? 'Poker, tables (main partagée)' : 'Poker, Sit & Go (main partagée)',
+    shared: true,
+    run: (d) => {
+      const deck = d.shuffle(newDeck());
+      return [
+        { label: 'Paquet mélangé, dans l’ordre', value: deck.join(' ') },
+        {
+          label: 'Distribution',
+          value:
+            'une carte à chaque joueur en partant de la petite blind (dans le sens des places), deux fois ; puis le flop (3 cartes), le tournant et la rivière, sans carte brûlée',
+        },
+      ];
+    },
+  })),
   {
     id: 'video-poker',
     label: 'Vidéo poker (52 cartes)',
