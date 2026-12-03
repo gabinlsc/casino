@@ -5,6 +5,7 @@ import { migrate } from './db/migrations';
 import { Metrics } from './metrics';
 import { createRedis, redisIsUp } from './redis';
 import { createServices } from './services';
+import { auditLedger } from './wallet/audit';
 
 async function main(): Promise<void> {
   const env = parseServerEnv(process.env);
@@ -18,6 +19,11 @@ async function main(): Promise<void> {
   const app = await buildApp(env, { db: pool, redis, metrics, services });
   if (env.PROFILES_URL) app.log.info('profils des jeux de glsc.fr activés');
   if (env.RESULTS_FILE) app.log.info({ file: env.RESULTS_FILE }, 'résultats de games.glsc.fr');
+
+  // ---- Reprise après panne : toute manche restée ouverte est terminée (issue déjà déterminée) ou remboursée ----
+  const recovered = await services.wallet.recoverOpenRounds(0);
+  if (recovered.settled || recovered.refunded)
+    app.log.warn({ recovered }, 'manches reprises au démarrage');
 
   // ---- Tâches de fond (non bloquantes, sans chevauchement) ----
   const every = (ms: number, name: string, fn: () => Promise<unknown>) => {
@@ -33,6 +39,13 @@ async function main(): Promise<void> {
     }, ms);
     t.unref();
   };
+  // Manches abandonnées (joueur parti en pleine partie) : reprises après 30 minutes d'inactivité.
+  every(60_000, 'manches abandonnées', () => services.wallet.recoverOpenRounds(30 * 60_000));
+  // Audit du grand livre toutes les heures : toute anomalie est une alerte grave dans les journaux.
+  every(3_600_000, 'audit du grand livre', async () => {
+    const audit = await auditLedger(pool);
+    if (!audit.ok) app.log.fatal({ audit }, 'GRAND LIVRE INCOHÉRENT');
+  });
   // RGPD : sessions expirées, invités inaccessibles, historique ancien.
   every(3_600_000, 'purge', async () => {
     const done = await services.privacy.purge();

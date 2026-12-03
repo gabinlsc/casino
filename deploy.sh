@@ -140,6 +140,8 @@ case "$CMD" in
     exit 0
     ;;
   logs) compose logs -f --tail=100; exit 0 ;;
+  # Audit du grand livre (lecture seule) : chaque jeton créé, misé, gagné est-il bien compté ?
+  audit) compose exec -T server node dist/audit.js </dev/null; exit 0 ;;
   down) compose down; exit 0 ;;
   # Modifie la configuration puis redémarre le serveur :
   #   ... | sudo bash -s -- env BACKUP_REMOTE=utilisateur@machine:/chemin LOG_LEVEL=debug
@@ -155,7 +157,7 @@ case "$CMD" in
     exit 0
     ;;
   deploy) ;;
-  *) die "Commande inconnue : $CMD (deploy|status|logs|down|env|backup|backups|restore)" ;;
+  *) die "Commande inconnue : $CMD (deploy|status|logs|audit|down|env|backup|backups|restore)" ;;
 esac
 
 # ---------- 1. Paquets de base + Docker ----------

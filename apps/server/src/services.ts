@@ -2,15 +2,47 @@ import type { ServerEnv } from '@casino/shared';
 import type { Db } from './db/pool';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
+import { WalletService } from './wallet/service';
 
 /** Services métier, assemblés une fois (au démarrage, ou par test). */
 export interface Services {
   users: UserService;
   privacy: PrivacyService;
+  wallet: WalletService;
 }
 
 export function createServices(_env: ServerEnv, db: Db): Services {
   const privacy = new PrivacyService(db);
-  const users = new UserService(db);
-  return { users, privacy };
+  // Dotation de départ dans la transaction même de la création du compte : pas de compte sans jetons, jamais deux fois.
+  const users: UserService = new UserService(db, (tx, userId) => wallet.grantWelcome(tx, userId));
+  const wallet: WalletService = new WalletService(db, users);
+
+  privacy.register({
+    export: async (q, userId) => ({
+      wallet: await wallet.view(userId),
+      ledger: (
+        await q.query(
+          `SELECT t.created_at, t.kind, a.kind AS account, e.amount, e.balance_after, t.round_id, t.meta
+           FROM ledger_entries e JOIN ledger_accounts a ON a.id = e.account_id JOIN ledger_tx t ON t.id = e.tx_id
+           WHERE a.user_id = $1 ORDER BY e.id`,
+          [userId],
+        )
+      ).rows,
+      rounds: (
+        await q.query(
+          `SELECT id, game, status, stake, payout, created_at, settled_at FROM rounds
+           WHERE user_id = $1 ORDER BY id`,
+          [userId],
+        )
+      ).rows,
+      dailyBonuses: (
+        await q.query(
+          'SELECT day, streak, amount FROM daily_claims WHERE user_id = $1 ORDER BY day',
+          [userId],
+        )
+      ).rows,
+    }),
+    erase: (tx, userId) => wallet.closeAccounts(tx, userId),
+  });
+  return { users, privacy, wallet };
 }

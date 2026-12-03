@@ -59,6 +59,141 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: '003_ledger_rounds',
+    sql: `
+      -- ===== Grand livre en partie double =====
+      -- Chaque mouvement de jetons est une transaction (ledger_tx) d'au moins deux écritures (ledger_entries) dont
+      -- la somme vaut EXACTEMENT zéro. Le compte « bonus » est le seul à créer des jetons (il devient négatif) :
+      -- la somme de tous les comptes vaut donc toujours 0, et le total de jetons en circulation = −solde du bonus.
+      CREATE TABLE ledger_accounts (
+        id          bigserial PRIMARY KEY,
+        kind        text NOT NULL CHECK (kind IN ('player', 'escrow', 'house', 'bonus', 'table')),
+        user_id     uuid REFERENCES users(id) ON DELETE SET NULL,
+        ref         text,
+        balance     bigint NOT NULL DEFAULT 0,
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        closed_at   timestamptz,
+        -- Seuls la maison et le bonus peuvent être négatifs : un joueur, un séquestre ou une table, jamais.
+        CONSTRAINT ledger_accounts_non_negative CHECK (kind IN ('house', 'bonus') OR balance >= 0),
+        UNIQUE (kind, ref)
+      );
+      CREATE UNIQUE INDEX ledger_accounts_user_kind ON ledger_accounts (user_id, kind) WHERE user_id IS NOT NULL;
+      INSERT INTO ledger_accounts (kind, ref) VALUES ('house', 'house'), ('bonus', 'bonus');
+
+      CREATE TABLE ledger_tx (
+        id          bigserial PRIMARY KEY,
+        -- Rejouer une requête (réponse perdue, double clic, deux onglets) ne mouvemente jamais deux fois.
+        idem_key    text NOT NULL UNIQUE,
+        kind        text NOT NULL,
+        round_id    bigint,
+        meta        jsonb NOT NULL DEFAULT '{}',
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX ledger_tx_round_idx ON ledger_tx (round_id) WHERE round_id IS NOT NULL;
+
+      CREATE TABLE ledger_entries (
+        id             bigserial PRIMARY KEY,
+        tx_id          bigint NOT NULL REFERENCES ledger_tx(id),
+        account_id     bigint NOT NULL REFERENCES ledger_accounts(id),
+        amount         bigint NOT NULL CHECK (amount <> 0),
+        balance_after  bigint NOT NULL
+      );
+      CREATE INDEX ledger_entries_account_idx ON ledger_entries (account_id, id);
+      CREATE INDEX ledger_entries_tx_idx ON ledger_entries (tx_id);
+
+      -- Contrôle à la validation (COMMIT) : chaque transaction est équilibrée, sinon tout est annulé.
+      CREATE FUNCTION ledger_check_balanced() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      DECLARE s numeric; n integer;
+      BEGIN
+        SELECT COALESCE(sum(amount), 0), count(*) INTO s, n FROM ledger_entries WHERE tx_id = NEW.tx_id;
+        IF s <> 0 OR n < 2 THEN
+          RAISE EXCEPTION 'transaction % déséquilibrée (somme %, % écritures)', NEW.tx_id, s, n
+            USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NULL;
+      END $fn$;
+      CREATE CONSTRAINT TRIGGER ledger_entries_balanced AFTER INSERT ON ledger_entries
+        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ledger_check_balanced();
+
+      -- Chaînage : le solde après chaque écriture = solde après l'écriture précédente du compte + montant.
+      CREATE FUNCTION ledger_check_chain() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      DECLARE prev bigint;
+      BEGIN
+        SELECT balance_after INTO prev FROM ledger_entries
+          WHERE account_id = NEW.account_id AND id < NEW.id ORDER BY id DESC LIMIT 1;
+        IF COALESCE(prev, 0) + NEW.amount <> NEW.balance_after THEN
+          RAISE EXCEPTION 'écriture % : solde % + % <> %', NEW.id, COALESCE(prev, 0), NEW.amount, NEW.balance_after
+            USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NULL;
+      END $fn$;
+      CREATE CONSTRAINT TRIGGER ledger_entries_chain AFTER INSERT ON ledger_entries
+        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ledger_check_chain();
+
+      -- Aucun solde ne bouge sans écriture : à la validation, le solde d'un compte modifié est celui de sa dernière
+      -- écriture. Une mise à jour directe de « balance » (bug, requête manuelle) fait échouer la transaction.
+      CREATE FUNCTION ledger_check_account() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      DECLARE cur bigint; last bigint;
+      BEGIN
+        SELECT balance INTO cur FROM ledger_accounts WHERE id = NEW.id;
+        SELECT balance_after INTO last FROM ledger_entries WHERE account_id = NEW.id ORDER BY id DESC LIMIT 1;
+        IF cur <> COALESCE(last, 0) THEN
+          RAISE EXCEPTION 'compte % : solde % sans écriture correspondante (%)', NEW.id, cur, COALESCE(last, 0)
+            USING ERRCODE = 'check_violation';
+        END IF;
+        RETURN NULL;
+      END $fn$;
+      CREATE CONSTRAINT TRIGGER ledger_accounts_match_entries AFTER INSERT OR UPDATE OF balance ON ledger_accounts
+        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ledger_check_account();
+
+      -- Le grand livre est en ajout seul : aucune écriture ne se modifie ni ne s'efface.
+      CREATE FUNCTION ledger_append_only() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      BEGIN
+        RAISE EXCEPTION 'le grand livre est en ajout seul (% interdit sur %)', TG_OP, TG_TABLE_NAME
+          USING ERRCODE = 'insufficient_privilege';
+      END $fn$;
+      CREATE TRIGGER ledger_entries_append_only BEFORE UPDATE OR DELETE ON ledger_entries
+        FOR EACH ROW EXECUTE FUNCTION ledger_append_only();
+      CREATE TRIGGER ledger_tx_append_only BEFORE UPDATE OR DELETE ON ledger_tx
+        FOR EACH ROW EXECUTE FUNCTION ledger_append_only();
+      CREATE TRIGGER ledger_entries_no_truncate BEFORE TRUNCATE ON ledger_entries
+        FOR EACH STATEMENT EXECUTE FUNCTION ledger_append_only();
+      CREATE TRIGGER ledger_tx_no_truncate BEFORE TRUNCATE ON ledger_tx
+        FOR EACH STATEMENT EXECUTE FUNCTION ledger_append_only();
+
+      -- ===== Manches de jeu =====
+      -- La mise part du compte du joueur vers son séquestre à l'ouverture ; au règlement, le séquestre va à la maison
+      -- et la maison paie le gain. Une manche restée ouverte (panne) est reprise au démarrage : terminée si son
+      -- issue est déjà déterminée, sinon remboursée.
+      CREATE TABLE rounds (
+        id          bigserial PRIMARY KEY,
+        user_id     uuid REFERENCES users(id) ON DELETE SET NULL,
+        game        text NOT NULL,
+        status      text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'settled', 'refunded')),
+        stake       bigint NOT NULL CHECK (stake >= 0),
+        payout      bigint CHECK (payout >= 0),
+        idem_key    text NOT NULL UNIQUE,
+        state       jsonb NOT NULL DEFAULT '{}',
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        updated_at  timestamptz NOT NULL DEFAULT now(),
+        settled_at  timestamptz,
+        CHECK ((status = 'open') = (settled_at IS NULL)),
+        CHECK (status <> 'settled' OR payout IS NOT NULL)
+      );
+      CREATE INDEX rounds_open_idx ON rounds (updated_at) WHERE status = 'open';
+      CREATE INDEX rounds_user_idx ON rounds (user_id, id DESC);
+
+      -- ===== Bonus quotidien (série) =====
+      CREATE TABLE daily_claims (
+        user_id  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day      date NOT NULL,
+        streak   integer NOT NULL CHECK (streak >= 1),
+        amount   bigint NOT NULL CHECK (amount > 0),
+        PRIMARY KEY (user_id, day)
+      );
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */

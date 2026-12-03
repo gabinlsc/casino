@@ -9,6 +9,7 @@ import { isPrivateIp, type Metrics } from './metrics';
 import { redisIsUp, type Redis } from './redis';
 import { registerSession } from './plugins/session';
 import { registerAccountRoutes } from './routes/account';
+import { registerWalletRoutes } from './routes/wallet';
 import { createServices, type Services } from './services';
 
 declare module 'fastify' {
@@ -120,7 +121,9 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
         users: services.users,
         privacy: services.privacy,
         ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
+        meExtras: async (userId) => ({ wallet: await services.wallet.view(userId) }),
       });
+      registerWalletRoutes(api, services.wallet);
       done();
     },
     { prefix: '/api' },
