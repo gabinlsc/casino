@@ -373,6 +373,16 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: '010_house_shards',
+    sql: `
+      -- La maison est répartie en 16 comptes (« house », « house:1 » … « house:15 ») : chaque manche réglée ne
+      -- verrouille que l'un d'eux (selon son numéro), au lieu de mettre toutes les parties en file sur une seule ligne.
+      -- Le total de la maison est la somme de ces comptes ; l'audit (somme de tous les comptes = 0) ne change pas.
+      INSERT INTO ledger_accounts (kind, ref)
+      SELECT 'house', 'house:' || n FROM generate_series(1, 15) AS n;
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */

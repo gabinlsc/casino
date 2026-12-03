@@ -114,6 +114,30 @@ export async function systemAccount(
   return id;
 }
 
+/** Nombre de comptes de la maison (migration 010) : les règlements se répartissent entre eux. */
+export const HOUSE_SHARDS = 16;
+
+/** Compte de la maison pour une manche donnée (réparti par numéro de manche : pas de file d'attente sur un verrou). */
+export async function houseAccount(
+  q: Pick<pg.PoolClient, 'query'>,
+  key: number,
+  cacheKey: object,
+): Promise<number> {
+  let cache = singletons.get(cacheKey);
+  if (!cache) singletons.set(cacheKey, (cache = new Map<string, number>()));
+  const n = ((key % HOUSE_SHARDS) + HOUSE_SHARDS) % HOUSE_SHARDS;
+  const ref = n === 0 ? 'house' : `house:${n}`;
+  const hit = cache.get(ref);
+  if (hit !== undefined) return hit;
+  const { rows } = await q.query<{ id: string }>(
+    `SELECT id FROM ledger_accounts WHERE kind = 'house' AND ref = $1`,
+    [ref],
+  );
+  const id = Number(rows[0]!.id);
+  cache.set(ref, id);
+  return id;
+}
+
 /** Compte du joueur (ou son séquestre), créé à la première utilisation. */
 export async function userAccount(
   q: Pick<pg.PoolClient, 'query'>,

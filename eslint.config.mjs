@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/next-env.d.ts',
       '**/*.config.{js,mjs,cjs,ts}',
       '**/scripts/**',
+      'tools/**',
       '**/public/**',
       'deploy.sh',
     ],

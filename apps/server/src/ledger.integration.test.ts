@@ -5,7 +5,14 @@ import { REFILL_TO, STARTING_CHIPS, type MeResponse } from '@casino/shared';
 import { buildApp } from './app';
 import { inTx } from './users/service';
 import { auditLedger } from './wallet/audit';
-import { InsufficientFunds, post, systemAccount, userAccount } from './wallet/ledger';
+import {
+  HOUSE_SHARDS,
+  InsufficientFunds,
+  houseAccount,
+  post,
+  systemAccount,
+  userAccount,
+} from './wallet/ledger';
 import type { WalletService, WalletView } from './wallet/service';
 import { TestClient } from './test-http';
 import { TEST_DB, freshDb, testEnv } from './test-helpers';
@@ -142,6 +149,24 @@ describe.skipIf(!TEST_DB)('grand livre : invariants, concurrence, reprise après
   });
 
   describe('idempotence et concurrence', () => {
+    it('la maison est répartie en 16 comptes : chaque manche réglée n’en verrouille qu’un', async () => {
+      const ids = await Promise.all(
+        Array.from({ length: HOUSE_SHARDS * 2 }, (_, k) => houseAccount(pool, k, {})),
+      );
+      expect(new Set(ids).size).toBe(HOUSE_SHARDS);
+      expect(ids[0]).toBe(await systemAccount(pool, 'house', pool));
+      expect(ids[HOUSE_SHARDS + 3]).toBe(ids[3]);
+      // Des manches réglées touchent plusieurs comptes de la maison ; l'audit reste juste.
+      const id = await newGuest();
+      for (let i = 0; i < 6; i++) await play(id, 10, i % 2 ? 0 : 20);
+      const { rows } = await pool.query<{ n: string }>(
+        `SELECT count(DISTINCT e.account_id) AS n FROM ledger_entries e
+         JOIN ledger_accounts a ON a.id = e.account_id AND a.kind = 'house'`,
+      );
+      expect(Number(rows[0]!.n)).toBeGreaterThan(1);
+      await expectAuditOk();
+    });
+
     it('même clé rejouée, en série ou en parallèle : un seul mouvement', async () => {
       const id = await newGuest();
       const acc = await userAccount(pool, id, 'player');
