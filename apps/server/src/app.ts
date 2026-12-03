@@ -1,0 +1,105 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import { ZodError } from 'zod';
+import type { HealthResponse, ServerEnv } from '@casino/shared';
+import type { Db } from './db/pool';
+import { AppError } from './http-error';
+import { isPrivateIp, type Metrics } from './metrics';
+import { redisIsUp, type Redis } from './redis';
+
+const VERSION = process.env['APP_VERSION'] ?? 'dev';
+
+export interface AppDeps {
+  db: Db;
+  /** Temps réel et compteurs de débit partagés. Absent : compteurs en mémoire. */
+  redis?: Redis;
+  /** Métriques Prometheus (exposées sur /metrics, réseau privé uniquement). */
+  metrics?: Metrics;
+}
+
+/** Fabrique l'application Fastify, séparée de `index.ts` pour être testée avec `app.inject()` sans ouvrir de port. */
+export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: {
+      level: env.NODE_ENV === 'test' ? 'silent' : env.LOG_LEVEL,
+      // Aucun secret ni cookie dans les journaux.
+      redact: ['req.headers.authorization', 'req.headers.cookie'],
+    },
+    // Derrière nginx ou Caddy, qui ÉCRASENT X-Forwarded-For avec l'IP réelle (limites de débit).
+    trustProxy: true,
+    bodyLimit: 16_384,
+  });
+
+  await app.register(helmet);
+  // Plafond global ; des limites plus strictes sont posées route par route.
+  await app.register(rateLimit, {
+    global: true,
+    max: 600,
+    timeWindow: '1 minute',
+    // Par joueur quand il est connecté (un réseau partagé ne doit pas se bloquer lui-même), par IP sinon.
+    hook: 'preHandler',
+    keyGenerator: (req) => (req as { userId?: string | null }).userId ?? req.ip,
+    ...(deps.redis ? { redis: deps.redis, nameSpace: 'rl:' } : {}),
+    // Redis tombé : on laisse passer plutôt que de refuser tout le trafic.
+    skipOnError: true,
+  });
+
+  const metrics = deps.metrics;
+  if (metrics) {
+    // Durée par route (le motif, pas l'URL brute : cardinalité bornée).
+    app.addHook('onResponse', (req, reply, done) => {
+      metrics.observeHttp(
+        req.method,
+        req.routeOptions.url ?? 'inconnue',
+        reply.statusCode,
+        reply.elapsedTime / 1000,
+      );
+      done();
+    });
+    // /metrics n'est PAS sous /api et n'est jamais exposé par le proxy : réseau privé ou jeton seulement.
+    app.get('/metrics', async (req, reply) => {
+      const bearer = req.headers.authorization?.replace(/^Bearer /, '');
+      const allowed = isPrivateIp(req.ip) || (!!env.METRICS_TOKEN && bearer === env.METRICS_TOKEN);
+      if (!allowed) return reply.code(403).send({ error: 'interdit' });
+      return reply.type(metrics.registry.contentType).send(await metrics.render());
+    });
+  }
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ZodError) {
+      return reply.code(400).send({ error: 'requête invalide', issues: err.issues });
+    }
+    if (err instanceof AppError) {
+      return reply.code(err.status).send({ error: err.message, code: err.code });
+    }
+    // Erreurs HTTP des plugins (429, JSON invalide…) : leur statut est conservé.
+    const { statusCode, message } = err as { statusCode?: number; message?: string };
+    if (statusCode && statusCode < 500) return reply.code(statusCode).send({ error: message });
+    req.log.error({ err }, 'erreur non gérée');
+    return reply.code(500).send({ error: 'erreur interne' });
+  });
+
+  await app.register(
+    (api, _opts, done) => {
+      api.get('/health', async (_req, reply): Promise<HealthResponse> => {
+        void reply.header('Cache-Control', 'no-store');
+        const dbUp = await deps.db.query('SELECT 1').then(
+          () => true,
+          () => false,
+        );
+        const redisUp = deps.redis ? redisIsUp(deps.redis) : false;
+        return {
+          status: dbUp && redisUp ? 'ok' : 'degraded',
+          uptimeSeconds: Math.round(process.uptime()),
+          version: VERSION,
+          services: { db: dbUp ? 'up' : 'down', redis: redisUp ? 'up' : 'down' },
+        };
+      });
+      done();
+    },
+    { prefix: '/api' },
+  );
+
+  return app;
+}

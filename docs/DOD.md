@@ -1,0 +1,108 @@
+# Definition of Done — CASINO
+
+Deux niveaux :
+
+1. **Chaque changement** (PR) coche la liste A avant d'être mergé.
+2. **Le produit** est évalué contre la liste B. Chaque point indique son état et la preuve qui le justifie.
+   ✅ fait et vérifié · ⚠️ fait en partie ou pas encore vérifié en conditions réelles · ❌ pas fait.
+
+Ce document reprend celui de CONQUEST et le complète pour un casino : règles exactes, taux de retour prouvés,
+grand livre sans erreur, tirages vérifiables.
+
+## A. Pour chaque PR
+
+- [ ] Branche `feature/…` → PR → CI verte → merge (squash) → branche supprimée. Commits au nom de l'auteur, sans
+      aucune trace d'outil tiers (branches, commits, PR, code, commentaires).
+- [ ] La CI passe :
+  - `pnpm audit --prod` : aucune vulnérabilité haute ou critique ;
+  - format, lint typé, typecheck (e2e compris) ;
+  - tests unitaires et d'intégration contre un vrai Postgres et un vrai Redis, seuils de couverture tenus ;
+  - build, build des images Docker, validation des fichiers compose, `nginx -t` des gabarits, shellcheck ;
+  - e2e Chromium sur ordinateur et téléphone : aucune violation de CSP, aucune erreur JavaScript, aucune violation
+    WCAG grave ou critique (axe-core).
+- [ ] **Règles** : toute règle de jeu, tout barème et tout tirage vivent dans `@casino/shared`, en fonctions pures
+      testées. Le serveur fait foi, le client affiche. Le client n'envoie que des décisions (mise, carte, retrait),
+      jamais un résultat.
+- [ ] **Taux de retour** : chaque jeu documente son RTP et un test le vérifie (énumération exacte si possible, sinon
+      simulation de plusieurs millions de tirages avec une tolérance justifiée par l'écart type).
+- [ ] **Jetons** : aucun solde ne bouge sans écriture équilibrée dans le grand livre ; mise, gain et remboursement
+      sont atomiques (une transaction) et idempotents (clé unique) ; un solde ne devient jamais négatif (garanti par
+      la base). Redis n'est jamais la source de vérité d'un solde.
+- [ ] **Équité** : tout tirage dérive d'une graine engagée (hash publié) AVANT la mise et se recalcule sur
+      `/verifier`.
+- [ ] Toute écriture concurrente est atomique ou verrouillée, et idempotente au rejeu (réponse perdue, panne,
+      double clic, deux onglets).
+- [ ] Une nouvelle donnée personnelle a une base légale, une durée de conservation, et figure dans l'export, la
+      suppression et `/confidentialite`.
+- [ ] Le changement visible est vérifié dans un vrai navigateur (ordinateur et téléphone), clavier compris quand le
+      jeu s'y prête.
+- [ ] README, règles (`/regles`) et ce document sont à jour. Ce qui n'a pas pu être vérifié est écrit comme tel.
+
+## B. Le produit
+
+État au 3 décembre 2026 (phase 1 en cours).
+
+### Cadre légal et jeu responsable
+
+| Point                                                               | État | Preuve |
+| ------------------------------------------------------------------- | ---- | ------ |
+| Jetons sans valeur, ni achat ni retrait ni transfert, écrit partout | ❌   |        |
+| Confirmation de majorité à l'entrée                                 | ❌   |        |
+| Rappel permanent « jetons virtuels, aucun gain réel »               | ❌   |        |
+| Pause volontaire (24 h, 7 j), limite de session, rappel horaire     | ❌   |        |
+| Lien Joueurs Info Service (09 74 75 13 13)                          | ❌   |        |
+
+### Économie de jetons
+
+| Point                                                                         | État | Preuve |
+| ----------------------------------------------------------------------------- | ---- | ------ |
+| Grand livre en partie double, montants entiers, clé d'idempotence             | ❌   |        |
+| Somme de tous les comptes constante (création par bonus tracée)               | ❌   |        |
+| Solde jamais négatif (CHECK + verrou de ligne), aucun double débit concurrent | ❌   |        |
+| Reprise après panne : manche remboursée ou terminée                           | ❌   |        |
+| Barème : départ, bonus quotidien et série, renflouement, mises maximales      | ❌   |        |
+
+### Équité prouvable
+
+| Point                                                      | État | Preuve |
+| ---------------------------------------------------------- | ---- | ------ |
+| Graine serveur engagée avant la mise, graine client, nonce | ❌   |        |
+| Conversion sans biais (rejet), distribution vérifiée       | ❌   |        |
+| Page « Vérifier une partie » dans le navigateur            | ❌   |        |
+
+### Fiabilité et exploitation
+
+| Point                                                                | État | Preuve                                  |
+| -------------------------------------------------------------------- | ---- | --------------------------------------- |
+| Santé `/api/health`, métriques Prometheus privées                    | ✅   | `app.test.ts`, `db.integration.test.ts` |
+| Migrations sous verrou, rejouables, annulées en cas d'erreur         | ✅   | `db.integration.test.ts`                |
+| Déploiement en une commande, idempotent, intégré au nginx existant   | ❌   |                                         |
+| Sauvegardes quotidiennes vérifiées, restauration, copie hors serveur | ❌   |                                         |
+| Premier déploiement réel                                             | ❌   |                                         |
+
+### Sécurité
+
+| Point                                 | État | Preuve                                      |
+| ------------------------------------- | ---- | ------------------------------------------- |
+| CSP stricte et en-têtes de sécurité   | ✅   | `next.config.ts`, e2e : zéro violation      |
+| Dépendances sans vulnérabilité haute  | ✅   | `pnpm audit` bloquant en CI                 |
+| Aucun secret dans le dépôt            | ✅   | `.env` généré sur le serveur                |
+| Serveur autoritaire, limites de débit | ⚠️   | limite globale par IP/joueur ; jeux à venir |
+
+### Qualité, accessibilité, appareils
+
+| Point                                                                   | État | Preuve                                       |
+| ----------------------------------------------------------------------- | ---- | -------------------------------------------- |
+| TypeScript strict, ESLint typé, Prettier                                | ✅   | CI                                           |
+| Tests d'intégration contre vrai Postgres et Redis, seuils de couverture | ✅   | CI (shared ≥ 98 % des lignes, server ≥ 92 %) |
+| E2E ordinateur et téléphone, axe-core, CSP                              | ✅   | `e2e/smoke.spec.ts`                          |
+| Téléphone : aucun défilement horizontal                                 | ✅   | `expectNoHorizontalScroll` dans chaque e2e   |
+| Charge : 500 joueurs, 20 tables de poker, crash simultané               | ❌   |                                              |
+
+### Données personnelles (RGPD)
+
+| Point                                   | État | Preuve |
+| --------------------------------------- | ---- | ------ |
+| Export JSON, suppression du compte      | ❌   |        |
+| Conservation limitée, purge automatique | ❌   |        |
+| `/confidentialite`, `/mentions-legales` | ❌   |        |
