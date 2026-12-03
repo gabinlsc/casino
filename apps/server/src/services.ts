@@ -1,5 +1,6 @@
 import type { ServerEnv } from '@casino/shared';
 import type { Db } from './db/pool';
+import { FairService } from './fair/service';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
 import { WalletService } from './wallet/service';
@@ -9,9 +10,10 @@ export interface Services {
   users: UserService;
   privacy: PrivacyService;
   wallet: WalletService;
+  fair: FairService;
 }
 
-export function createServices(_env: ServerEnv, db: Db): Services {
+export function createServices(env: ServerEnv, db: Db): Services {
   const privacy = new PrivacyService(db);
   // Dotation de départ dans la transaction même de la création du compte : pas de compte sans jetons, jamais deux fois.
   const users: UserService = new UserService(db, (tx, userId) => wallet.grantWelcome(tx, userId));
@@ -44,5 +46,8 @@ export function createServices(_env: ServerEnv, db: Db): Services {
     }),
     erase: (tx, userId) => wallet.closeAccounts(tx, userId),
   });
-  return { users, privacy, wallet };
+  const fair = new FairService(db, env.SESSION_SECRET);
+  // Les graines suivent le compte (suppression en cascade) ; l'export montre les graines révélées.
+  privacy.register({ export: (_q, userId) => fair.exportFor(userId) });
+  return { users, privacy, wallet, fair };
 }

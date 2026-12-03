@@ -194,6 +194,41 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: '004_fair',
+    sql: `
+      -- ===== Équité prouvable =====
+      -- Graine serveur du joueur : chiffrée au repos (AES-256-GCM) tant qu'elle sert ; seule son empreinte SHA-256
+      -- est montrée. À la rotation, elle est révélée (en clair) et une nouvelle graine prend le relais (nonce 0).
+      CREATE TABLE fair_seeds (
+        id               bigserial PRIMARY KEY,
+        user_id          uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        server_seed_enc  bytea NOT NULL,
+        server_hash      text NOT NULL,
+        client_seed      text NOT NULL,
+        nonce            bigint NOT NULL DEFAULT 0 CHECK (nonce >= 0),
+        created_at       timestamptz NOT NULL DEFAULT now(),
+        revealed_at      timestamptz,
+        server_seed      text,
+        CHECK ((revealed_at IS NULL) = (server_seed IS NULL))
+      );
+      CREATE UNIQUE INDEX fair_seeds_active ON fair_seeds (user_id) WHERE revealed_at IS NULL;
+      CREATE INDEX fair_seeds_user_idx ON fair_seeds (user_id, id DESC);
+
+      -- Graine engagée d'une manche de table partagée (roulette en direct, crash, blackjack en direct, poker) :
+      -- l'empreinte est publiée avant les mises, la graine révélée à la fin de la manche.
+      CREATE TABLE fair_commits (
+        id               bigserial PRIMARY KEY,
+        game             text NOT NULL,
+        server_seed_enc  bytea NOT NULL,
+        server_hash      text NOT NULL,
+        created_at       timestamptz NOT NULL DEFAULT now(),
+        revealed_at      timestamptz,
+        server_seed      text,
+        CHECK ((revealed_at IS NULL) = (server_seed IS NULL))
+      );
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */

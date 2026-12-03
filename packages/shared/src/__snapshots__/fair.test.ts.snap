@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`équité prouvable : primitives > vecteur de référence figé (toute modification de l’algorithme casse ce test) 1`] = `
+[
+  8,
+  8,
+  0,
+  61,
+]
+`;
+
+exports[`équité prouvable : primitives > vecteur de référence figé (toute modification de l’algorithme casse ce test) 2`] = `
+[
+  8,
+  2,
+  3,
+  5,
+  7,
+  1,
+  6,
+  4,
+]
+`;

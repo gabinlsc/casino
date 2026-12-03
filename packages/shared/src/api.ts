@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DAILY_LIMITS, PAUSES, type PlayBlock } from './responsible';
+import { CLIENT_SEED_RE } from './fair';
 
 /** Contrats de l'API REST, partagés entre le serveur (validation) et le site (typage). */
 
@@ -52,4 +53,41 @@ export interface MeResponse {
   glsc: { profileUrl: string } | null;
   /** Sections ajoutées par les autres modules (portefeuille, équité…). */
   [extra: string]: unknown;
+}
+
+// ---------- Équité prouvable ----------
+
+export const rotateSeedSchema = z.object({
+  /** Nouvelle graine client (facultative : sinon la graine client actuelle est gardée). */
+  clientSeed: z.string().regex(CLIENT_SEED_RE).optional(),
+});
+
+export interface RevealedSeed {
+  serverSeed: string;
+  serverHash: string;
+  clientSeed: string;
+  /** Nombre de parties jouées avec cette graine (nonces 0 à nonces − 1). */
+  nonces: number;
+  createdAt: string;
+  revealedAt: string;
+}
+
+export interface FairState {
+  /** Empreinte SHA-256 de la graine serveur en cours (la graine reste secrète jusqu'à la rotation). */
+  serverHash: string;
+  clientSeed: string;
+  /** Nonce de la prochaine partie. */
+  nonce: number;
+  revealed: RevealedSeed[];
+}
+
+/** Manche d'une table partagée, telle que publiée. */
+export interface FairCommitView {
+  id: number;
+  game: string;
+  serverHash: string;
+  /** Null tant que la manche n'est pas terminée. */
+  serverSeed: string | null;
+  clientSeed: string;
+  createdAt: string;
 }
