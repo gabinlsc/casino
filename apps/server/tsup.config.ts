@@ -3,6 +3,7 @@ import { defineConfig } from 'tsup';
 export default defineConfig({
   entry: {
     index: 'src/index.ts',
+    audit: 'src/cli/audit.ts',
   },
   format: ['esm'],
   target: 'node22',

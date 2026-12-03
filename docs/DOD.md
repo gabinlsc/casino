@@ -44,23 +44,23 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Cadre légal et jeu responsable
 
-| Point                                                               | État | Preuve |
-| ------------------------------------------------------------------- | ---- | ------ |
-| Jetons sans valeur, ni achat ni retrait ni transfert, écrit partout | ❌   |        |
-| Confirmation de majorité à l'entrée                                 | ❌   |        |
-| Rappel permanent « jetons virtuels, aucun gain réel »               | ❌   |        |
-| Pause volontaire (24 h, 7 j), limite de session, rappel horaire     | ❌   |        |
-| Lien Joueurs Info Service (09 74 75 13 13)                          | ❌   |        |
+| Point                                                               | État | Preuve                                                                                                                  |
+| ------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------- |
+| Jetons sans valeur, ni achat ni retrait ni transfert, écrit partout | ❌   |                                                                                                                         |
+| Confirmation de majorité à l'entrée                                 | ⚠️   | serveur : `account.integration.test.ts` (jeu et bonus refusés sans elle) ; écran à venir                                |
+| Rappel permanent « jetons virtuels, aucun gain réel »               | ❌   |                                                                                                                         |
+| Pause volontaire (24 h, 7 j), limite de session, rappel horaire     | ⚠️   | règles : `responsible.test.ts` ; serveur : pause irrévocable, assouplissement différé de 24 h ; écran et rappel à venir |
+| Lien Joueurs Info Service (09 74 75 13 13)                          | ❌   |                                                                                                                         |
 
 ### Économie de jetons
 
-| Point                                                                         | État | Preuve |
-| ----------------------------------------------------------------------------- | ---- | ------ |
-| Grand livre en partie double, montants entiers, clé d'idempotence             | ❌   |        |
-| Somme de tous les comptes constante (création par bonus tracée)               | ❌   |        |
-| Solde jamais négatif (CHECK + verrou de ligne), aucun double débit concurrent | ❌   |        |
-| Reprise après panne : manche remboursée ou terminée                           | ❌   |        |
-| Barème : départ, bonus quotidien et série, renflouement, mises maximales      | ❌   |        |
+| Point                                                                         | État | Preuve                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grand livre en partie double, montants entiers, clé d'idempotence             | ✅   | `ledger.integration.test.ts` : déclencheurs de la base (transaction déséquilibrée refusée au COMMIT, solde modifié sans écriture refusé, ajout seul), même clé rejouée 20 fois en parallèle → un seul mouvement |
+| Somme de tous les comptes constante (création par bonus tracée)               | ✅   | `auditLedger` après chaque scénario, opérations aléatoires concurrentes ; audit horaire en production et `deploy.sh audit`                                                                                      |
+| Solde jamais négatif (CHECK + verrou de ligne), aucun double débit concurrent | ✅   | 50 mises simultanées de 300 sur 5 000 → exactement 16 acceptées ; deux onglets, même mise → un seul débit                                                                                                       |
+| Reprise après panne : manche remboursée ou terminée                           | ✅   | manche ouverte remboursée au redémarrage, ou terminée si l'issue est connue ; connexion Postgres tuée en pleine transaction → rien d'appliqué                                                                   |
+| Barème : départ, bonus quotidien et série, renflouement, mises maximales      | ⚠️   | 5 000 au départ, bonus 1 000 + 100/jour (plafond 7), renflouement à 2 000 sous 100 : `economy.test.ts`, `ledger.integration.test.ts` ; mises maximales avec chaque jeu                                          |
 
 ### Équité prouvable
 
@@ -72,13 +72,13 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Fiabilité et exploitation
 
-| Point                                                                | État | Preuve                                                                                                                                                            |
-| -------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Santé `/api/health`, métriques Prometheus privées                    | ✅   | `app.test.ts`, `db.integration.test.ts`                                                                                                                           |
-| Migrations sous verrou, rejouables, annulées en cas d'erreur         | ✅   | `db.integration.test.ts`                                                                                                                                          |
-| Déploiement en une commande, idempotent, intégré au nginx existant   | ⚠️   | `deploy.sh` exécuté en entier (`cat deploy.sh                                                                                                                     | bash`) sur un hôte simulé : nginx déjà sur 80/443, port 3200 occupé (→ 3201/3202), réseau `glsc-games_default`, HTTPS via nginx, `/metrics` en 404, relance idempotente. Pas encore lancé sur le VPS (certbot réel non testé) |
-| Sauvegardes quotidiennes vérifiées, restauration, copie hors serveur | ⚠️   | `backup`, `backups`, `restore` testés sur ce même hôte simulé (table témoin restaurée) ; copie hors serveur prise en charge mais `BACKUP_REMOTE` **à configurer** |
-| Premier déploiement réel                                             | ❌   |                                                                                                                                                                   |
+| Point                                                                | État | Preuve                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Santé `/api/health`, métriques Prometheus privées                    | ✅   | `app.test.ts`, `db.integration.test.ts`                                                                                                                                                                                                                                        |
+| Migrations sous verrou, rejouables, annulées en cas d'erreur         | ✅   | `db.integration.test.ts`                                                                                                                                                                                                                                                       |
+| Déploiement en une commande, idempotent, intégré au nginx existant   | ⚠️   | `deploy.sh` exécuté en entier (`cat deploy.sh \| bash`) sur un hôte simulé : nginx déjà sur 80/443, port 3200 occupé (→ 3201/3202), réseau `glsc-games_default`, HTTPS via nginx, `/metrics` en 404, relance idempotente. Pas encore lancé sur le VPS (certbot réel non testé) |
+| Sauvegardes quotidiennes vérifiées, restauration, copie hors serveur | ⚠️   | `backup`, `backups`, `restore` testés sur ce même hôte simulé (table témoin restaurée) ; copie hors serveur prise en charge mais `BACKUP_REMOTE` **à configurer**                                                                                                              |
+| Premier déploiement réel                                             | ❌   |                                                                                                                                                                                                                                                                                |
 
 ### Sécurité
 
@@ -101,8 +101,8 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Données personnelles (RGPD)
 
-| Point                                   | État | Preuve |
-| --------------------------------------- | ---- | ------ |
-| Export JSON, suppression du compte      | ❌   |        |
-| Conservation limitée, purge automatique | ❌   |        |
-| `/confidentialite`, `/mentions-legales` | ❌   |        |
+| Point                                   | État | Preuve                                                                                                                                              |
+| --------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Export JSON, suppression du compte      | ⚠️   | serveur : `account.integration.test.ts`, `ledger.integration.test.ts` (manches remboursées, solde rendu à la maison, livre anonyme) ; écran à venir |
+| Conservation limitée, purge automatique | ✅   | purge horaire : sessions expirées, temps de jeu > 90 j, invités sans session > 30 j (`account.integration.test.ts`)                                 |
+| `/confidentialite`, `/mentions-legales` | ❌   |                                                                                                                                                     |

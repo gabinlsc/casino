@@ -73,6 +73,7 @@ conservés entre les mises à jour.
 
 ```bash
 … | sudo bash -s -- status | logs | down
+… | sudo bash -s -- audit                       # audit du grand livre (lecture seule)
 … | sudo bash -s -- backup                      # sauvegarde immédiate
 … | sudo bash -s -- backups                     # liste
 … | sudo bash -s -- restore /var/backups/casino/casino-AAAAMMJJ-HHMMSS.dump

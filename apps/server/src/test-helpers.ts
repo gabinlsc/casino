@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { parseServerEnv, type ServerEnv } from '@casino/shared';
 import { migrate } from './db/migrations';
+import './db/pool';
 import { createRedis, type Redis } from './redis';
 
 export const testEnv = (extra: Record<string, string> = {}): ServerEnv =>
