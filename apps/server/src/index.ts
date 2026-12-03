@@ -64,6 +64,21 @@ async function main(): Promise<void> {
     const flags = await detectChipDumping(pool);
     for (const f of flags) app.log.warn({ flag: f }, 'poker : chip dumping suspecté');
   });
+  // Saison mensuelle : au changement de mois (heure de Paris), palmarès puis soldes remis à 5 000.
+  const season = async () => {
+    const closed = await services.seasons.check();
+    if (closed) app.log.info({ closed }, 'saison close, soldes remis à 5 000');
+  };
+  await season();
+  every(60_000, 'saison', season);
+  // Résultats pour games.glsc.fr : séances closes puis écriture dans results.jsonl (une fois chacune).
+  if (services.results.enabled) {
+    await services.results.flush();
+    every(30_000, 'résultats', async () => {
+      await services.results.closeSessions();
+      await services.results.flush();
+    });
+  }
   // Audit du grand livre toutes les heures : toute anomalie est une alerte grave dans les journaux.
   every(3_600_000, 'audit du grand livre', async () => {
     const audit = await auditLedger(pool);

@@ -14,6 +14,7 @@ import { registerFairRoutes } from './routes/fair';
 import { registerGameRoutes } from './routes/games';
 import { registerLiveRoutes } from './routes/live';
 import { registerPokerRoutes } from './routes/poker';
+import { registerSocialRoutes } from './routes/social';
 import { attachLiveHub } from './live/hub';
 import { createServices, type Services } from './services';
 
@@ -144,6 +145,11 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
         games: services.games,
         users: services.users,
         db: deps.db,
+      });
+      registerSocialRoutes(api, {
+        boards: services.boards,
+        rewards: services.rewards,
+        wallet: services.wallet,
       });
       registerLiveRoutes(api, {
         roulette: services.roulette,

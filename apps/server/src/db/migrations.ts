@@ -322,6 +322,57 @@ export const MIGRATIONS: Migration[] = [
       CREATE INDEX poker_flags_created_idx ON poker_flags (created_at);
     `,
   },
+  {
+    id: '009_social',
+    sql: `
+      -- ===== Résultats pour games.glsc.fr : boîte d'envoi (écrite une seule fois dans results.jsonl) =====
+      -- Une « partie » au sens de games.glsc.fr : la séance d'un profil sur un jeu (parties enchaînées sans pause de
+      -- plus de 10 minutes, une heure au plus), ou un Sit & Go entier. Jamais l'entraînement, jamais les invités.
+      CREATE TABLE results_outbox (
+        id          bigserial PRIMARY KEY,
+        record      jsonb NOT NULL,
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        written_at  timestamptz
+      );
+      CREATE INDEX results_outbox_pending_idx ON results_outbox (id) WHERE written_at IS NULL;
+      ALTER TABLE plays ADD COLUMN exported bigint REFERENCES results_outbox(id);
+      -- Place obtenue (Sit & Go).
+      ALTER TABLE plays ADD COLUMN place smallint CHECK (place >= 1);
+      CREATE INDEX plays_unexported_idx ON plays (user_id, game, created_at) WHERE exported IS NULL;
+      CREATE INDEX plays_time_idx ON plays (created_at);
+
+      -- ===== Défis du jour et succès : récompense touchée (une fois) =====
+      CREATE TABLE challenge_claims (
+        user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day        date NOT NULL,
+        challenge  text NOT NULL,
+        reward     bigint NOT NULL CHECK (reward > 0),
+        PRIMARY KEY (user_id, day, challenge)
+      );
+      CREATE TABLE achievement_claims (
+        user_id      uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        achievement  text NOT NULL,
+        reward       bigint NOT NULL CHECK (reward > 0),
+        claimed_at   timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, achievement)
+      );
+
+      -- ===== Saisons mensuelles (heure de Paris) et palmarès =====
+      CREATE TABLE seasons (
+        month       text PRIMARY KEY CHECK (month ~ '^[0-9]{4}-[0-9]{2}$'),
+        started_at  timestamptz NOT NULL DEFAULT now(),
+        closed_at   timestamptz
+      );
+      CREATE TABLE season_ranks (
+        month    text NOT NULL REFERENCES seasons(month),
+        rank     integer NOT NULL CHECK (rank >= 1),
+        user_id  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        name     text NOT NULL,
+        chips    bigint NOT NULL,
+        PRIMARY KEY (month, user_id)
+      );
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */

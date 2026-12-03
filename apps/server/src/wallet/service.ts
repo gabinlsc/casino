@@ -106,7 +106,7 @@ export class WalletService {
   }
 
   /** Les bonus exigent la majorité déclarée et aucune pause en cours (la limite de temps, elle, ne les bloque pas). */
-  private async assertBonusAllowed(userId: string, now: number): Promise<void> {
+  async assertBonusAllowed(userId: string, now: number): Promise<void> {
     const block = (await this.users.responsible(userId, now))?.block;
     if (block === 'adult' || block === 'paused')
       throw new AppError(403, PLAY_BLOCK_MESSAGES[block], block);
@@ -140,6 +140,34 @@ export class WalletService {
       });
       return { amount, streak };
     });
+  }
+
+  /**
+   * Jetons offerts (défi du jour, succès…), du compte bonus vers le joueur, dans la transaction appelante.
+   * Rejouée (même clé), l'opération ne crédite rien et renvoie faux.
+   */
+  async grant(
+    tx: pg.PoolClient,
+    userId: string,
+    amount: number,
+    idemKey: string,
+    kind: string,
+    meta: Record<string, unknown> = {},
+  ): Promise<boolean> {
+    const [bonus, player] = await Promise.all([
+      systemAccount(tx, 'bonus', this.db),
+      userAccount(tx, userId, 'player'),
+    ]);
+    const res = await post(tx, {
+      idemKey,
+      kind,
+      meta,
+      legs: [
+        { account: bonus, amount: -amount },
+        { account: player, amount },
+      ],
+    });
+    return !res.replayed;
   }
 
   /** Renflouement : une fois par jour, si le solde est sous 100, il remonte à 2 000. */

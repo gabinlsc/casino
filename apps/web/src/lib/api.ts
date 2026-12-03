@@ -1,4 +1,9 @@
 import type {
+  BoardId,
+  BoardView,
+  HitMetric,
+  RewardsView,
+  SeasonView,
   FairState,
   MeResponse,
   PauseKind,
@@ -67,3 +72,19 @@ export const claimRefill = () =>
 export const fetchFair = () => request<FairState>('GET', '/fair');
 export const rotateSeed = (clientSeed?: string) =>
   request<FairState>('POST', '/fair/rotate', clientSeed ? { clientSeed } : {});
+
+// ---- Classements, défis du jour et succès ----
+export const fetchBoard = (board: BoardId, params: { game?: string; metric?: HitMetric } = {}) => {
+  const q = new URLSearchParams(
+    Object.entries(params).filter((e): e is [string, string] => !!e[1]),
+  ).toString();
+  return request<BoardView>('GET', `/leaderboards/${board}${q ? `?${q}` : ''}`);
+};
+export const fetchSeasons = () =>
+  request<{ seasons: SeasonView[] }>('GET', '/leaderboards/seasons');
+export const fetchRewards = () => request<RewardsView>('GET', '/rewards');
+export const claimReward = (kind: 'challenges' | 'achievements', id: string) =>
+  request<{ reward: number; rewards: RewardsView; wallet: WalletView }>(
+    'POST',
+    `/rewards/${kind}/${encodeURIComponent(id)}/claim`,
+  );

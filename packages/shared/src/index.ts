@@ -25,3 +25,4 @@ export * from './poker/evaluate';
 export * from './poker/holdem';
 export * from './poker/table';
 export * from './poker/bot';
+export * from './social';
