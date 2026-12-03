@@ -4,6 +4,7 @@ import { FairService } from './fair/service';
 import { GameEngine } from './games/engine';
 import { baccarat } from './games/baccarat';
 import { dice } from './games/dice';
+import { wheel } from './games/wheel';
 import { blackjack } from './games/blackjack';
 import { roulette } from './games/roulette';
 import { slotGames } from './games/slots';
@@ -62,6 +63,7 @@ export function createServices(env: ServerEnv, db: Db): Services {
   for (const g of slotGames) games.register(g);
   games.register(baccarat);
   games.register(dice);
+  games.register(wheel);
   games.registerStep(blackjack);
   games.registerStep(videoPoker);
   privacy.register({ export: (_q, userId) => games.exportFor(userId) });

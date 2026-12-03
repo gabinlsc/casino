@@ -1,5 +1,5 @@
 import {
-  type Draws,
+  Draws,
   fairBlock,
   fairDraws,
   hashSeed,
@@ -13,6 +13,7 @@ import { BJ_DECKS } from './games/blackjack';
 import { BAC_DECKS, bacPlayCards } from './games/baccarat';
 import { gameById } from './games/catalog';
 import { DICE_SIDES } from './games/dice';
+import { WHEELS, WHEEL_RISKS, WHEEL_RISK_NAMES } from './games/wheel';
 
 /**
  * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
@@ -110,6 +111,27 @@ export const VERIFIERS: Verifier[] = [
     run: (d) => {
       const roll = d.int(DICE_SIDES);
       return [{ label: 'Tirage', value: (roll / 100).toFixed(2).replace('.', ',') }];
+    },
+  },
+  {
+    id: 'wheel',
+    label: 'Roue',
+    run: (d) => {
+      // Les mêmes entiers servent aux trois roues : la case dépend du nombre de cases de la roue choisie.
+      const buf: number[] = [];
+      const at = (k: number) => {
+        while (buf.length <= k) buf.push(d.u32());
+        return buf[k]!;
+      };
+      return WHEEL_RISKS.map((risk) => {
+        const w = WHEELS[risk];
+        let k = 0;
+        const i = new Draws(() => at(k++)).int(w.length);
+        return {
+          label: `Risque ${WHEEL_RISK_NAMES[risk].toLowerCase()} (${w.length} cases)`,
+          value: `case ${i} → ×${(w[i]! / 10).toLocaleString('fr-FR')}`,
+        };
+      });
     },
   },
   {

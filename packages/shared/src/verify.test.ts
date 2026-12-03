@@ -6,6 +6,7 @@ import { bjDeal } from './games/blackjack';
 import { vpDeal } from './games/video-poker';
 import { bacBetSchema, playBaccarat } from './games/baccarat';
 import { diceBetSchema, playDice } from './games/dice';
+import { playWheel, wheelBetSchema } from './games/wheel';
 import { VERIFIERS, sharedRoundInputs, verify } from './verify';
 
 const SEED = 'f'.repeat(64);
@@ -109,5 +110,19 @@ describe('vérificateurs des jeux', () => {
       fairDraws(SEED, 'c', 4),
     );
     expect(r.lines[0]!.value).toBe((outcome.roll / 100).toFixed(2).replace('.', ','));
+  });
+
+  it('roue : la case de chaque niveau de risque, identique au serveur', () => {
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 6, game: 'wheel' });
+    expect(r.lines).toHaveLength(3);
+    for (const [k, risk] of (['low', 'medium', 'high'] as const).entries()) {
+      const { outcome } = playWheel(
+        wheelBetSchema.parse({ amount: 1, risk }),
+        fairDraws(SEED, 'c', 6),
+      );
+      expect(r.lines[k]!.value).toBe(
+        `case ${outcome.index} → ×${(outcome.multiplier / 10).toLocaleString('fr-FR')}`,
+      );
+    }
   });
 });
