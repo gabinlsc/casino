@@ -36,3 +36,31 @@ export interface PlayResponse<O> {
 
 /** Solde fictif des parties d'entraînement. */
 export const TRAINING_BALANCE = 1_000;
+
+// ---------- Jeux en plusieurs décisions (blackjack, vidéo poker, mines…) ----------
+
+/**
+ * Décision dans une manche ouverte. `step` = nombre de décisions déjà jouées : la même décision renvoyée deux fois
+ * (réseau) n'est appliquée qu'une fois.
+ */
+export const actRequestSchema = z.object({
+  roundId: z.number().int().positive().nullable(),
+  step: z.number().int().min(0).max(1_000),
+  action: z.unknown(),
+  training: z.boolean().optional(),
+});
+
+export interface StepResponse<V> {
+  /** Null pour l'entraînement. */
+  roundId: number | null;
+  /** Total misé jusqu'ici (doubles, séparations… compris). */
+  stake: number;
+  /** Montant rendu une fois la manche finie (null tant qu'elle dure). */
+  payout: number | null;
+  done: boolean;
+  view: V;
+  balance: number;
+  fair: FairRef | null;
+  trainingLeft?: number;
+  replayed?: boolean;
+}

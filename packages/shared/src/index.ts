@@ -11,3 +11,4 @@ export * from './games/catalog';
 export * from './games/roulette';
 export * from './games/play';
 export * from './games/slots';
+export * from './games/blackjack';

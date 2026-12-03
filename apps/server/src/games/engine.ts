@@ -2,13 +2,16 @@ import { randomBytes } from 'node:crypto';
 import type pg from 'pg';
 import type { z } from 'zod';
 import {
+  PLAY_BLOCK_MESSAGES,
   TRAINING_GAMES,
+  actRequestSchema,
   fairDraws,
   gameById,
   playRequestSchema,
   type Draws,
   type FairRef,
   type PlayResponse,
+  type StepResponse,
 } from '@casino/shared';
 import type { Db } from '../db/pool';
 import type { FairService } from '../fair/service';
@@ -24,6 +27,37 @@ export interface OneShotGame<B, O> {
   normalize?: (bet: B) => B;
   stake: (bet: B) => number;
   play: (bet: B, draws: Draws) => { outcome: O; payout: number };
+}
+
+/**
+ * Jeu en plusieurs décisions (blackjack, vidéo poker, mines…). Tout le hasard est tiré à l'ouverture (`start`) ;
+ * les décisions sont ensuite déterministes. L'état complet reste sur le serveur, le joueur n'en voit que `view`.
+ */
+export interface StepGame<B, S, A, V> {
+  id: string;
+  schema: z.ZodType<B>;
+  actionSchema: z.ZodType<A>;
+  stake: (bet: B) => number;
+  start: (bet: B, draws: Draws) => S;
+  /** Mise supplémentaire engagée par l'action (0 si aucune). */
+  extraStake: (state: S, action: A) => number;
+  /** Applique l'action (modifie l'état) ; lève une erreur si elle est impossible. */
+  act: (state: S, action: A) => void;
+  steps: (state: S) => number;
+  done: (state: S) => boolean;
+  payout: (state: S) => number;
+  view: (state: S) => V;
+  /** Termine une manche abandonnée sans rien miser de plus (rester, encaisser…). */
+  autoFinish: (state: S) => void;
+}
+
+/** Manche en plusieurs décisions inactive depuis ce délai : terminée automatiquement. */
+export const STEP_IDLE_MS = 30 * 60_000;
+
+interface StepStored<B, S> {
+  bet: B;
+  fair: FairRef & { seedId: number };
+  game: S;
 }
 
 interface StoredRound<B, O> {
@@ -45,6 +79,7 @@ const publicFair = (f: FairRef): FairRef => ({
  */
 export class GameEngine {
   private readonly oneShot = new Map<string, OneShotGame<unknown, unknown>>();
+  private readonly stepGames = new Map<string, StepGame<unknown, unknown, unknown, unknown>>();
 
   constructor(
     private readonly db: Db,
@@ -55,6 +90,47 @@ export class GameEngine {
 
   register<B, O>(game: OneShotGame<B, O>): void {
     this.oneShot.set(game.id, game as OneShotGame<unknown, unknown>);
+  }
+
+  /**
+   * Jeu en plusieurs décisions. Une manche abandonnée est terminée au bout de STEP_IDLE_MS (sans nouvelle mise) ;
+   * au redémarrage du serveur, les manches récentes restent ouvertes.
+   */
+  registerStep<B, S, A, V>(game: StepGame<B, S, A, V>): void {
+    const g = game as StepGame<unknown, unknown, unknown, unknown>;
+    this.stepGames.set(game.id, g);
+    this.wallet.registerRecovery(game.id, async (round, tx) => {
+      if (Date.now() - round.updated_at.getTime() < STEP_IDLE_MS) return 'keep';
+      const stored = round.state as StepStored<unknown, unknown>;
+      g.autoFinish(stored.game);
+      const payout = g.payout(stored.game);
+      await this.recordPlay(tx, round.user_id!, round.id, game.id, round.stake, payout);
+      return { payout, state: stored };
+    });
+  }
+
+  isStep(id: string): boolean {
+    return this.stepGames.has(id);
+  }
+
+  private stepGame(id: string): StepGame<unknown, unknown, unknown, unknown> {
+    const g = this.stepGames.get(id);
+    if (!g || !gameById(id)) throw new AppError(404, 'jeu inconnu', 'no_game');
+    return g;
+  }
+
+  private async recordPlay(
+    tx: pg.PoolClient,
+    userId: string,
+    roundId: number,
+    game: string,
+    stake: number,
+    payout: number,
+  ): Promise<void> {
+    await tx.query(
+      'INSERT INTO plays (user_id, round_id, game, stake, payout) VALUES ($1, $2, $3, $4, $5)',
+      [userId, roundId, game, stake, payout],
+    );
   }
 
   private game(id: string): OneShotGame<unknown, unknown> {
@@ -98,10 +174,7 @@ export class GameEngine {
       };
       const stored: StoredRound<unknown, unknown> = { bet, fair, outcome };
       await this.wallet.rounds.settle(tx, round.id, payout, stored);
-      await tx.query(
-        'INSERT INTO plays (user_id, round_id, game, stake, payout) VALUES ($1, $2, $3, $4, $5)',
-        [userId, round.id, gameId, stake, payout],
-      );
+      await this.recordPlay(tx, userId, round.id, gameId, stake, payout);
       await this.users.touchPlay(userId, tx);
       return {
         roundId: round.id,
@@ -142,15 +215,7 @@ export class GameEngine {
   ): Promise<PlayResponse<unknown>> {
     return inTx(this.db, async (tx) => {
       await this.users.assertCanPlay(userId, tx);
-      const { rows } = await tx.query<{ used: number }>(
-        `INSERT INTO training_counts (user_id, game, used) VALUES ($1, $2, 1)
-         ON CONFLICT (user_id, game) DO UPDATE SET used = training_counts.used + 1
-           WHERE training_counts.used < $3
-         RETURNING used`,
-        [userId, g.id, TRAINING_GAMES],
-      );
-      if (!rows[0])
-        throw new AppError(409, 'parties d’entraînement épuisées pour ce jeu', 'training_done');
+      const used = await this.useTraining(tx, userId, g.id);
       const { outcome, payout } = g.play(
         bet,
         fairDraws(randomBytes(32).toString('hex'), 'training', 0),
@@ -163,13 +228,292 @@ export class GameEngine {
         outcome,
         balance: await this.wallet.balance(userId, tx),
         fair: null,
-        trainingLeft: TRAINING_GAMES - rows[0].used,
+        trainingLeft: TRAINING_GAMES - used,
       };
     });
   }
 
-  async trainingLeft(userId: string, gameId: string): Promise<number> {
-    const { rows } = await this.db.query<{ used: number }>(
+  // ---------- Jeux en plusieurs décisions ----------
+
+  private stepResponse(
+    g: StepGame<unknown, unknown, unknown, unknown>,
+    roundId: number | null,
+    stake: number,
+    state: unknown,
+    balance: number,
+    fair: FairRef | null,
+    extra: Partial<StepResponse<unknown>> = {},
+  ): StepResponse<unknown> {
+    const done = g.done(state);
+    return {
+      roundId,
+      stake,
+      payout: done ? g.payout(state) : null,
+      done,
+      view: g.view(state),
+      balance,
+      fair: fair && publicFair(fair),
+      ...extra,
+    };
+  }
+
+  /** Ouvre une manche (mise débitée, tout le hasard tiré). Une seule manche ouverte par jeu et par joueur. */
+  async start(userId: string, gameId: string, raw: unknown): Promise<StepResponse<unknown>> {
+    const g = this.stepGame(gameId);
+    const req = playRequestSchema.parse(raw);
+    const bet = g.schema.parse(req.bet);
+    const stake = g.stake(bet);
+    const max = gameById(gameId)!.maxBet!;
+    if (stake > max)
+      throw new AppError(400, `mise maximale : ${max.toLocaleString('fr-FR')} jetons`, 'max_bet');
+    if (req.training) return this.startTraining(userId, g, bet, stake);
+    return inTx(this.db, async (tx) => {
+      await this.users.assertCanPlay(userId, tx);
+      const idemKey = `${userId}:${gameId}:${req.requestId}`;
+      // Deux ouvertures simultanées ne passent pas toutes les deux le contrôle ci-dessous.
+      await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${userId}:${gameId}`]);
+      const open = await tx.query<{ id: number; idem_key: string }>(
+        `SELECT id, idem_key FROM rounds WHERE user_id = $1 AND game = $2 AND status = 'open' LIMIT 1`,
+        [userId, gameId],
+      );
+      if (open.rows[0] && open.rows[0].idem_key !== idemKey)
+        throw new AppError(409, 'termine d’abord ta partie en cours', 'round_in_progress');
+      const { round, replayed } = await this.wallet.rounds.open(tx, {
+        userId,
+        game: gameId,
+        stake,
+        idemKey,
+        state: { bet },
+      });
+      if (replayed) {
+        const r = await this.wallet.rounds.get<StepStored<unknown, unknown>>(tx, { id: round.id });
+        return this.stepResponse(
+          g,
+          round.id,
+          r!.stake,
+          r!.state.game,
+          await this.wallet.balance(userId, tx),
+          r!.state.fair,
+          { replayed: true },
+        );
+      }
+      const draw = await this.fair.next(tx, userId);
+      const state = g.start(bet, draw.draws);
+      const fair = {
+        seedId: draw.seedId,
+        serverHash: draw.serverHash,
+        clientSeed: draw.clientSeed,
+        nonce: draw.nonce,
+      };
+      await this.users.touchPlay(userId, tx);
+      return this.saveStep(tx, g, userId, round.id, stake, { bet, fair, game: state });
+    });
+  }
+
+  /** Enregistre l'état ; règle la manche si elle est finie. */
+  private async saveStep(
+    tx: pg.PoolClient,
+    g: StepGame<unknown, unknown, unknown, unknown>,
+    userId: string,
+    roundId: number,
+    stake: number,
+    stored: StepStored<unknown, unknown>,
+  ): Promise<StepResponse<unknown>> {
+    if (g.done(stored.game)) {
+      const payout = g.payout(stored.game);
+      await this.wallet.rounds.settle(tx, roundId, payout, stored);
+      await this.recordPlay(tx, userId, roundId, g.id, stake, payout);
+    } else await this.wallet.rounds.saveState(tx, roundId, stored);
+    return this.stepResponse(
+      g,
+      roundId,
+      stake,
+      stored.game,
+      await this.wallet.balance(userId, tx),
+      stored.fair,
+    );
+  }
+
+  /** Une décision dans la manche ouverte. */
+  async act(userId: string, gameId: string, raw: unknown): Promise<StepResponse<unknown>> {
+    const g = this.stepGame(gameId);
+    const req = actRequestSchema.parse(raw);
+    const action = g.actionSchema.parse(req.action);
+    if (req.training) return this.actTraining(userId, g, req.step, action);
+    if (req.roundId === null) throw new AppError(400, 'manche manquante', 'no_round');
+    const roundId = req.roundId;
+    return inTx(this.db, async (tx) => {
+      const r = await this.wallet.rounds.get<StepStored<unknown, unknown>>(
+        tx,
+        { id: roundId },
+        true,
+      );
+      if (!r || r.user_id !== userId || r.game !== gameId)
+        throw new AppError(404, 'manche introuvable', 'no_round');
+      const steps = g.steps(r.state.game);
+      // Décision déjà jouée (requête rejouée) : l'état actuel, sans rien refaire.
+      if (req.step < steps || r.status !== 'open')
+        return this.stepResponse(
+          g,
+          r.id,
+          r.stake,
+          r.state.game,
+          await this.wallet.balance(userId, tx),
+          r.state.fair,
+          { replayed: true },
+        );
+      if (req.step > steps) throw new AppError(409, 'décision hors séquence', 'bad_step');
+      const extra = this.legalExtra(g, r.state.game, action);
+      if (extra > 0) {
+        // Finir sa main reste possible pendant une pause ; remiser, non.
+        const block = (await this.users.responsible(userId))?.block;
+        if (block) throw new AppError(403, PLAY_BLOCK_MESSAGES[block], block);
+        await this.wallet.rounds.addStake(tx, r, extra, `step${steps}`);
+      }
+      g.act(r.state.game, action);
+      await this.users.touchPlay(userId, tx);
+      return this.saveStep(tx, g, userId, r.id, r.stake, r.state);
+    });
+  }
+
+  /** Mise supplémentaire d'une action, ou 400 si l'action est impossible. */
+  private legalExtra(
+    g: StepGame<unknown, unknown, unknown, unknown>,
+    state: unknown,
+    action: unknown,
+  ): number {
+    try {
+      const probe = structuredClone(state);
+      g.act(probe, action);
+    } catch {
+      throw new AppError(400, 'action impossible maintenant', 'illegal_action');
+    }
+    return g.extraStake(state, action);
+  }
+
+  /** Manche ouverte du joueur pour ce jeu (reprise après rechargement), réelle ou d'entraînement. */
+  async current(userId: string, gameId: string): Promise<StepResponse<unknown> | null> {
+    const g = this.stepGame(gameId);
+    const { rows } = await this.db.query<{ id: number }>(
+      `SELECT id FROM rounds WHERE user_id = $1 AND game = $2 AND status = 'open' ORDER BY id LIMIT 1`,
+      [userId, gameId],
+    );
+    if (rows[0]) {
+      const r = await this.wallet.rounds.get<StepStored<unknown, unknown>>(this.db, {
+        id: rows[0].id,
+      });
+      return this.stepResponse(
+        g,
+        r!.id,
+        r!.stake,
+        r!.state.game,
+        await this.wallet.balance(userId),
+        r!.state.fair,
+      );
+    }
+    const t = await this.db.query<{ state: { stake: number; game: unknown } }>(
+      'SELECT state FROM training_rounds WHERE user_id = $1 AND game = $2',
+      [userId, gameId],
+    );
+    if (!t.rows[0]) return null;
+    return this.stepResponse(
+      g,
+      null,
+      t.rows[0].state.stake,
+      t.rows[0].state.game,
+      await this.wallet.balance(userId),
+      null,
+      { trainingLeft: await this.trainingLeft(userId, gameId) },
+    );
+  }
+
+  private async startTraining(
+    userId: string,
+    g: StepGame<unknown, unknown, unknown, unknown>,
+    bet: unknown,
+    stake: number,
+  ): Promise<StepResponse<unknown>> {
+    return inTx(this.db, async (tx) => {
+      await this.users.assertCanPlay(userId, tx);
+      await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`${userId}:${g.id}:t`]);
+      const busy = await tx.query(
+        'SELECT 1 FROM training_rounds WHERE user_id = $1 AND game = $2',
+        [userId, g.id],
+      );
+      if (busy.rowCount)
+        throw new AppError(409, 'termine d’abord ta partie en cours', 'round_in_progress');
+      const used = await this.useTraining(tx, userId, g.id);
+      const state = g.start(bet, fairDraws(randomBytes(32).toString('hex'), 'training', 0));
+      return this.saveTraining(tx, g, userId, stake, state, TRAINING_GAMES - used);
+    });
+  }
+
+  private async actTraining(
+    userId: string,
+    g: StepGame<unknown, unknown, unknown, unknown>,
+    step: number,
+    action: unknown,
+  ): Promise<StepResponse<unknown>> {
+    return inTx(this.db, async (tx) => {
+      const { rows } = await tx.query<{ state: { stake: number; game: unknown } }>(
+        'SELECT state FROM training_rounds WHERE user_id = $1 AND game = $2 FOR UPDATE',
+        [userId, g.id],
+      );
+      if (!rows[0]) throw new AppError(404, 'manche introuvable', 'no_round');
+      const { stake, game } = rows[0].state;
+      const left = await this.trainingLeft(userId, g.id, tx);
+      if (step !== g.steps(game)) throw new AppError(409, 'décision hors séquence', 'bad_step');
+      const extra = this.legalExtra(g, game, action);
+      g.act(game, action);
+      return this.saveTraining(tx, g, userId, stake + extra, game, left);
+    });
+  }
+
+  private async saveTraining(
+    tx: pg.PoolClient,
+    g: StepGame<unknown, unknown, unknown, unknown>,
+    userId: string,
+    stake: number,
+    state: unknown,
+    left: number,
+  ): Promise<StepResponse<unknown>> {
+    if (g.done(state))
+      await tx.query('DELETE FROM training_rounds WHERE user_id = $1 AND game = $2', [
+        userId,
+        g.id,
+      ]);
+    else
+      await tx.query(
+        `INSERT INTO training_rounds (user_id, game, state) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id, game) DO UPDATE SET state = $3, updated_at = now()`,
+        [userId, g.id, { stake, game: state }],
+      );
+    await this.users.touchPlay(userId, tx);
+    return this.stepResponse(g, null, stake, state, await this.wallet.balance(userId, tx), null, {
+      trainingLeft: left,
+    });
+  }
+
+  /** Consomme une partie d'entraînement ; renvoie le nombre utilisé. */
+  private async useTraining(tx: pg.PoolClient, userId: string, game: string): Promise<number> {
+    const { rows } = await tx.query<{ used: number }>(
+      `INSERT INTO training_counts (user_id, game, used) VALUES ($1, $2, 1)
+       ON CONFLICT (user_id, game) DO UPDATE SET used = training_counts.used + 1
+         WHERE training_counts.used < $3
+       RETURNING used`,
+      [userId, game, TRAINING_GAMES],
+    );
+    if (!rows[0])
+      throw new AppError(409, 'parties d’entraînement épuisées pour ce jeu', 'training_done');
+    return rows[0].used;
+  }
+
+  async trainingLeft(
+    userId: string,
+    gameId: string,
+    q: Pick<pg.PoolClient, 'query'> = this.db,
+  ): Promise<number> {
+    const { rows } = await q.query<{ used: number }>(
       'SELECT used FROM training_counts WHERE user_id = $1 AND game = $2',
       [userId, gameId],
     );

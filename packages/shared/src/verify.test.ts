@@ -2,6 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { fairDraws, newDeck, roundDraws } from './fair';
 import { OCEAN, playSlots } from './games/slots';
+import { bjDeal } from './games/blackjack';
 import { VERIFIERS, sharedRoundInputs, verify } from './verify';
 
 const SEED = 'f'.repeat(64);
@@ -71,5 +72,14 @@ describe('vérificateurs des jeux', () => {
       value: String(play.payout),
     });
     expect(VERIFIERS.find((v) => v.id === 'slots-space')?.label).toBe('Machine à sous Cosmos');
+  });
+
+  it('blackjack : donne et cartes suivantes identiques au sabot du serveur', () => {
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 5, game: 'blackjack' });
+    const s = bjDeal({ amount: 2 }, fairDraws(SEED, 'c', 5));
+    expect(r.lines[0]!.value).toBe(
+      `toi ${s.shoe[0]} ${s.shoe[2]} · banque ${s.shoe[1]} (cachée ${s.shoe[3]})`,
+    );
+    expect(r.lines[1]!.value.split(' ')).toEqual(s.shoe.slice(4, 30));
   });
 });

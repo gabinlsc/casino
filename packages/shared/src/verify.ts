@@ -1,6 +1,15 @@
-import { type Draws, fairBlock, fairDraws, hashSeed, newDeck, roundClientSeed } from './fair';
+import {
+  type Draws,
+  fairBlock,
+  fairDraws,
+  hashSeed,
+  newDeck,
+  roundClientSeed,
+  shuffledShoe,
+} from './fair';
 import { pocketColor, spinRoulette } from './games/roulette';
 import { SLOT_MACHINES, playSlots } from './games/slots';
+import { BJ_DECKS } from './games/blackjack';
 import { gameById } from './games/catalog';
 
 /**
@@ -55,6 +64,20 @@ export const VERIFIERS: Verifier[] = [
       ];
     },
   })),
+  {
+    id: 'blackjack',
+    label: 'Blackjack (sabot de 6 jeux)',
+    run: (d) => {
+      const shoe = shuffledShoe(d, BJ_DECKS);
+      return [
+        {
+          label: 'Donne',
+          value: `toi ${shoe[0]} ${shoe[2]} · banque ${shoe[1]} (cachée ${shoe[3]})`,
+        },
+        { label: 'Cartes suivantes, dans l’ordre', value: shoe.slice(4, 30).join(' ') },
+      ];
+    },
+  },
   {
     id: 'cartes',
     label: 'Jeu de 52 cartes mélangé',

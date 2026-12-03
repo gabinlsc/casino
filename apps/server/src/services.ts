@@ -2,6 +2,7 @@ import type { ServerEnv } from '@casino/shared';
 import type { Db } from './db/pool';
 import { FairService } from './fair/service';
 import { GameEngine } from './games/engine';
+import { blackjack } from './games/blackjack';
 import { roulette } from './games/roulette';
 import { slotGames } from './games/slots';
 import { PrivacyService } from './users/privacy';
@@ -56,6 +57,7 @@ export function createServices(env: ServerEnv, db: Db): Services {
   const games = new GameEngine(db, users, wallet, fair);
   games.register(roulette);
   for (const g of slotGames) games.register(g);
+  games.registerStep(blackjack);
   privacy.register({ export: (_q, userId) => games.exportFor(userId) });
   return { users, privacy, wallet, fair, games };
 }
