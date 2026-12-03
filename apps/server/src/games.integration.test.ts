@@ -22,6 +22,9 @@ import {
   playWheel,
   wheelBetSchema,
   type WheelOutcome,
+  PLINKO_TABLES,
+  playPlinko,
+  type PlinkoOutcome,
 } from '@casino/shared';
 import { buildApp } from './app';
 import { auditLedger } from './wallet/audit';
@@ -298,6 +301,42 @@ describe.skipIf(!TEST_DB)('moteur de jeu : roulette', () => {
       bet: { amount: 10, risk: 'extreme' },
     });
     expect(bad.statusCode).toBe(400);
+    expect((await auditLedger(pool)).ok).toBe(true);
+  });
+
+  it('plinko : rangées et risques, gain recalculable', async () => {
+    const { c } = await client();
+    let balance = STARTING_CHIPS;
+    const results: {
+      r: PlayResponse<PlinkoOutcome>;
+      bet: { amount: number; rows: number; risk: 'low' | 'medium' | 'high' };
+    }[] = [];
+    for (const risk of ['low', 'medium', 'high'] as const)
+      for (const rows of [8, 12, 16]) {
+        const bet = { amount: 50, rows, risk };
+        const r = (await c.post('/api/games/plinko/play', { requestId: rid(), bet })).json<
+          PlayResponse<PlinkoOutcome>
+        >();
+        expect(r.outcome.path).toHaveLength(rows);
+        expect(r.outcome.multiplier).toBe(PLINKO_TABLES[risk][rows]![r.outcome.slot]);
+        expect(r.payout).toBe(Math.floor((50 * r.outcome.multiplier) / 100));
+        balance += r.payout - 50;
+        expect(r.balance).toBe(balance);
+        results.push({ r, bet });
+      }
+    const revealed = (await c.post('/api/fair/rotate')).json<FairState>().revealed[0]!;
+    for (const { r, bet } of results)
+      expect(
+        playPlinko(bet, fairDraws(revealed.serverSeed, revealed.clientSeed, r.fair!.nonce)),
+      ).toEqual({ outcome: r.outcome, payout: r.payout });
+    for (const bet of [
+      { amount: 10, rows: 7, risk: 'low' },
+      { amount: 10, rows: 17, risk: 'low' },
+      { amount: 5_001, rows: 8, risk: 'low' },
+    ]) {
+      const bad = await c.post('/api/games/plinko/play', { requestId: rid(), bet });
+      expect(bad.statusCode).toBe(400);
+    }
     expect((await auditLedger(pool)).ok).toBe(true);
   });
 });

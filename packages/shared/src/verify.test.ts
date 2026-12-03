@@ -7,6 +7,7 @@ import { vpDeal } from './games/video-poker';
 import { bacBetSchema, playBaccarat } from './games/baccarat';
 import { diceBetSchema, playDice } from './games/dice';
 import { playWheel, wheelBetSchema } from './games/wheel';
+import { playPlinko } from './games/plinko';
 import { VERIFIERS, sharedRoundInputs, verify } from './verify';
 
 const SEED = 'f'.repeat(64);
@@ -124,5 +125,14 @@ describe('vérificateurs des jeux', () => {
         `case ${outcome.index} → ×${(outcome.multiplier / 10).toLocaleString('fr-FR')}`,
       );
     }
+  });
+
+  it('plinko : chemin et case identiques au serveur', () => {
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 8, game: 'plinko' });
+    const { outcome } = playPlinko({ amount: 1, rows: 12, risk: 'low' }, fairDraws(SEED, 'c', 8));
+    expect(r.lines[0]!.value.split(' ').slice(0, 12)).toEqual(
+      outcome.path.map((b) => (b ? 'D' : 'G')),
+    );
+    expect(r.lines[1]!.value).toContain(`12 : ${outcome.slot}`);
   });
 });

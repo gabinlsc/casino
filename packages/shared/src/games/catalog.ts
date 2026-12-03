@@ -60,6 +60,7 @@ const READY = new Set([
   'baccarat',
   'dice',
   'wheel',
+  'plinko',
 ]);
 
 export const GAMES: GameInfo[] = [
@@ -74,7 +75,7 @@ export const GAMES: GameInfo[] = [
     g('baccarat', 'Baccarat', 'tables', 'Joueur, banque ou égalité : règles de tirage officielles.', 98.94, 'sky', 10_000),
     g('crash', 'Crash', 'instantanes', 'La courbe monte… encaisse avant qu’elle s’écrase.', 99, 'coral', 10_000),
     g('mines', 'Mines', 'instantanes', 'Une grille 5×5, des mines cachées, à toi de t’arrêter.', 99, 'mint', 5_000),
-    g('plinko', 'Plinko', 'instantanes', 'La bille rebondit de clou en clou jusqu’au multiplicateur.', 99, 'banana', 5_000),
+    g('plinko', 'Plinko', 'instantanes', 'La bille rebondit de clou en clou jusqu’au multiplicateur.', 98.98, 'banana', 5_000),
     g('dice', 'Dés', 'instantanes', 'Choisis ta chance, de 1 à 98 %.', 99, 'lilac', 10_000),
     g('wheel', 'Roue', 'instantanes', 'Une roue, trois niveaux de risque.', 99, 'peach', 5_000),
     g('roulette-live', 'Roulette en direct', 'direct', 'Une bille toutes les 30 secondes, avec tout le monde.', 97.3, 'mint', 10_000, true),
