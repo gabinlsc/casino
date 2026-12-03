@@ -91,3 +91,22 @@ export interface FairCommitView {
   clientSeed: string;
   createdAt: string;
 }
+
+// ---------- Portefeuille ----------
+
+export interface WalletView {
+  balance: number;
+  /** Jetons engagés dans des manches en cours. */
+  inPlay: number;
+  daily: { claimedToday: boolean; streak: number; amount: number };
+  refill: { available: boolean; amount: number; usedToday: boolean };
+}
+
+export interface WalletHistoryItem {
+  at: string;
+  kind: string;
+  amount: number;
+  balanceAfter: number;
+  game: string | null;
+  roundId: number | null;
+}

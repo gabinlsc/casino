@@ -41,10 +41,17 @@ const config: Config = {
           '70%': { transform: 'scale(1.12) rotate(3deg)', opacity: '1' },
           '100%': { transform: 'scale(1) rotate(-3deg)', opacity: '1' },
         },
+        // Fenêtres : même rebond, mais elles se posent droites (lisibilité).
+        modal: {
+          '0%': { transform: 'translateY(12px) scale(0.94) rotate(-2deg)', opacity: '0' },
+          '70%': { transform: 'translateY(0) scale(1.02) rotate(0.5deg)', opacity: '1' },
+          '100%': { transform: 'translateY(0) scale(1) rotate(0)', opacity: '1' },
+        },
       },
       animation: {
         toast: 'toast 0.35s ease-out',
         pop: 'pop 0.45s ease-out both',
+        modal: 'modal 0.28s ease-out both',
       },
     },
   },

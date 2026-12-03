@@ -44,13 +44,13 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Cadre légal et jeu responsable
 
-| Point                                                               | État | Preuve                                                                                                                  |
-| ------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------- |
-| Jetons sans valeur, ni achat ni retrait ni transfert, écrit partout | ❌   |                                                                                                                         |
-| Confirmation de majorité à l'entrée                                 | ⚠️   | serveur : `account.integration.test.ts` (jeu et bonus refusés sans elle) ; écran à venir                                |
-| Rappel permanent « jetons virtuels, aucun gain réel »               | ❌   |                                                                                                                         |
-| Pause volontaire (24 h, 7 j), limite de session, rappel horaire     | ⚠️   | règles : `responsible.test.ts` ; serveur : pause irrévocable, assouplissement différé de 24 h ; écran et rappel à venir |
-| Lien Joueurs Info Service (09 74 75 13 13)                          | ❌   |                                                                                                                         |
+| Point                                                               | État | Preuve                                                                                                                                                               |
+| ------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jetons sans valeur, ni achat ni retrait ni transfert, écrit partout | ✅   | accueil, pied de chaque page, entrée, `/regles`, `/mentions-legales` (vérifié par `e2e/shell.spec.ts`)                                                               |
+| Confirmation de majorité à l'entrée                                 | ✅   | invité : case obligatoire ; profil glsc.fr : confirmation demandée avant de jouer (`e2e/shell.spec.ts`) ; serveur : `account.integration.test.ts`                    |
+| Rappel permanent « jetons virtuels, aucun gain réel »               | ✅   | bandeau en haut de chaque page                                                                                                                                       |
+| Pause volontaire (24 h, 7 j), limite de session, rappel horaire     | ✅   | `responsible.test.ts`, `account.integration.test.ts` ; écran : limite, assouplissement différé, pause confirmée, bonus bloqués, rappel horaire (`e2e/shell.spec.ts`) |
+| Lien Joueurs Info Service (09 74 75 13 13)                          | ✅   | bandeau, fenêtre « Jeu responsable », rappel horaire, `/jeu-responsable`                                                                                             |
 
 ### Économie de jetons
 
@@ -101,8 +101,8 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Données personnelles (RGPD)
 
-| Point                                   | État | Preuve                                                                                                                                              |
-| --------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Export JSON, suppression du compte      | ⚠️   | serveur : `account.integration.test.ts`, `ledger.integration.test.ts` (manches remboursées, solde rendu à la maison, livre anonyme) ; écran à venir |
-| Conservation limitée, purge automatique | ✅   | purge horaire : sessions expirées, temps de jeu > 90 j, invités sans session > 30 j (`account.integration.test.ts`)                                 |
-| `/confidentialite`, `/mentions-legales` | ❌   |                                                                                                                                                     |
+| Point                                   | État | Preuve                                                                                                                              |
+| --------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Export JSON, suppression du compte      | ✅   | serveur : `account.integration.test.ts`, `ledger.integration.test.ts` ; écran : téléchargement et suppression (`e2e/shell.spec.ts`) |
+| Conservation limitée, purge automatique | ✅   | purge horaire : sessions expirées, temps de jeu > 90 j, invités sans session > 30 j (`account.integration.test.ts`)                 |
+| `/confidentialite`, `/mentions-legales` | ✅   | `e2e/shell.spec.ts` (ordinateur, téléphone, axe)                                                                                    |
