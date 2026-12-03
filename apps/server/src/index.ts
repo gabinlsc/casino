@@ -4,6 +4,7 @@ import { createPool } from './db/pool';
 import { migrate } from './db/migrations';
 import { Metrics } from './metrics';
 import { createRedis, redisIsUp } from './redis';
+import { createServices } from './services';
 
 async function main(): Promise<void> {
   const env = parseServerEnv(process.env);
@@ -13,9 +14,30 @@ async function main(): Promise<void> {
   const metrics = new Metrics();
   metrics.bind({ redisUp: () => redisIsUp(redis) });
 
-  const app = await buildApp(env, { db: pool, redis, metrics });
+  const services = createServices(env, pool);
+  const app = await buildApp(env, { db: pool, redis, metrics, services });
   if (env.PROFILES_URL) app.log.info('profils des jeux de glsc.fr activés');
   if (env.RESULTS_FILE) app.log.info({ file: env.RESULTS_FILE }, 'résultats de games.glsc.fr');
+
+  // ---- Tâches de fond (non bloquantes, sans chevauchement) ----
+  const every = (ms: number, name: string, fn: () => Promise<unknown>) => {
+    let running = false;
+    const t = setInterval(() => {
+      if (running) return;
+      running = true;
+      fn()
+        .catch((err: unknown) => app.log.warn({ err }, `tâche ${name}`))
+        .finally(() => {
+          running = false;
+        });
+    }, ms);
+    t.unref();
+  };
+  // RGPD : sessions expirées, invités inaccessibles, historique ancien.
+  every(3_600_000, 'purge', async () => {
+    const done = await services.privacy.purge();
+    app.log.info({ purge: done }, 'conservation limitée');
+  });
 
   // Une promesse rejetée sans gestionnaire est journalisée ; une exception non rattrapée laisse le processus dans un
   // état inconnu : on quitte, Docker redémarre le conteneur (et les manches ouvertes sont reprises au démarrage).
