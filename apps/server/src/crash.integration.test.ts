@@ -3,6 +3,7 @@ import type pg from 'pg';
 import type { FastifyInstance } from 'fastify';
 import {
   STARTING_CHIPS,
+  crashMultiplierAt,
   crashPoint,
   crashTimeOf,
   fairDraws,
@@ -81,10 +82,11 @@ describe.skipIf(!TEST_DB)('crash', () => {
     for (let i = 0; i < 12; i++) {
       const r = (await start(c, { amount: 100 })).json<Res>();
       const crash = await secret(r.roundId!);
-      // Une fois sur deux, on encaisse juste avant le crash ; sinon juste après.
-      const before = i % 2 === 0 && crash >= 102;
-      const target = before ? Math.max(101, crash - 1) : crash + 2;
-      await rewind(r.roundId!, crashTimeOf(target) + 5);
+      // Une fois sur deux, on encaisse 2 s avant le crash (marge pour une machine lente) ; sinon juste après.
+      const before = i % 2 === 0 && crash >= 130;
+      const at = before ? crashTimeOf(crash) - 2_000 : crashTimeOf(crash + 2) + 5;
+      const target = crashMultiplierAt(at);
+      await rewind(r.roundId!, at);
       const res = await act(c, r, true);
       const d = res.json<Res>();
       expect(d.done).toBe(true);

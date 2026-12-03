@@ -11,6 +11,7 @@ import { roulette } from './games/roulette';
 import { slotGames } from './games/slots';
 import { videoPoker } from './games/video-poker';
 import { crash } from './games/crash';
+import { mines } from './games/mines';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
 import { WalletService } from './wallet/service';
@@ -70,6 +71,7 @@ export function createServices(env: ServerEnv, db: Db): Services {
   games.registerStep(blackjack);
   games.registerStep(videoPoker);
   games.registerStep(crash);
+  games.registerStep(mines);
   privacy.register({ export: (_q, userId) => games.exportFor(userId) });
   return { users, privacy, wallet, fair, games };
 }

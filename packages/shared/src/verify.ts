@@ -16,6 +16,7 @@ import { DICE_SIDES } from './games/dice';
 import { WHEELS, WHEEL_RISKS, WHEEL_RISK_NAMES } from './games/wheel';
 import { PLINKO_MAX_ROWS } from './games/plinko';
 import { CRASH_MAX, crashPoint } from './games/crash';
+import { MINES_TILES } from './games/mines';
 
 /**
  * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
@@ -171,6 +172,24 @@ export const VERIFIERS: Verifier[] = [
               ? `${x(CRASH_MAX)} (plafond atteint : encaissé à ×1 000)`
               : `${x(Math.max(100, c))}${c < 100 ? ' (crash immédiat)' : ''}`,
         },
+      ];
+    },
+  },
+  {
+    id: 'mines',
+    label: 'Mines (grille 5 × 5)',
+    run: (d) => {
+      // Cases numérotées de 1 à 25, ligne par ligne ; les m premières de l'ordre mélangé sont piégées.
+      const order = d.shuffle(Array.from({ length: MINES_TILES }, (_, i) => i)).map((i) => i + 1);
+      return [
+        { label: 'Ordre mélangé des cases', value: order.join(' ') },
+        ...[1, 3, 5, 10, 24].map((m) => ({
+          label: `Mines avec ${m} mine${m > 1 ? 's' : ''}`,
+          value: order
+            .slice(0, m)
+            .sort((a, b) => a - b)
+            .join(' '),
+        })),
       ];
     },
   },
