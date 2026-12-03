@@ -18,6 +18,9 @@ packages/shared  Règles des jeux, barème, tirages équitables : fonctions pure
 infra/           nginx, Caddy, sauvegardes
 deploy.sh        Déploiement VPS en une commande
 docs/DOD.md      Definition of Done et audit du produit
+docs/CHARGE.md   Test de charge (500 joueurs) et arrêt brutal
+docs/DEPLOIEMENT.md  Guide pas à pas de mise en ligne sur glsc.fr
+tools/load/      Outil de test de charge
 ```
 
 ## Développement local
@@ -47,6 +50,8 @@ Playwright avec axe-core et zéro violation de CSP). Le document contient aussi 
 par point, avec sa preuve.
 
 ## Déploiement (VPS Ubuntu/Debian)
+
+Guide pas à pas pour glsc.fr : [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
 
 L'enregistrement DNS **A** `casino.glsc.fr` doit pointer vers l'IP du serveur (la même que `glsc.fr`) avant le
 premier déploiement : sans lui, Let's Encrypt refuse le certificat et le script annule ses changements.

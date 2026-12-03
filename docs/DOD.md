@@ -40,7 +40,7 @@ grand livre sans erreur, tirages vérifiables.
 
 ## B. Le produit
 
-État au 3 décembre 2026 (phase 1 en cours).
+État au 3 décembre 2026 (toutes les phases livrées ; en attente du premier déploiement réel).
 
 ### Cadre légal et jeu responsable
 
@@ -54,13 +54,13 @@ grand livre sans erreur, tirages vérifiables.
 
 ### Économie de jetons
 
-| Point                                                                         | État | Preuve                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Grand livre en partie double, montants entiers, clé d'idempotence             | ✅   | `ledger.integration.test.ts` : déclencheurs de la base (transaction déséquilibrée refusée au COMMIT, solde modifié sans écriture refusé, ajout seul), même clé rejouée 20 fois en parallèle → un seul mouvement |
-| Somme de tous les comptes constante (création par bonus tracée)               | ✅   | `auditLedger` après chaque scénario, opérations aléatoires concurrentes ; audit horaire en production et `deploy.sh audit`                                                                                      |
-| Solde jamais négatif (CHECK + verrou de ligne), aucun double débit concurrent | ✅   | 50 mises simultanées de 300 sur 5 000 → exactement 16 acceptées ; deux onglets, même mise → un seul débit                                                                                                       |
-| Reprise après panne : manche remboursée ou terminée                           | ✅   | manche ouverte remboursée au redémarrage, ou terminée si l'issue est connue ; connexion Postgres tuée en pleine transaction → rien d'appliqué                                                                   |
-| Barème : départ, bonus quotidien et série, renflouement, mises maximales      | ⚠️   | 5 000 au départ, bonus 1 000 + 100/jour (plafond 7), renflouement à 2 000 sous 100 : `economy.test.ts`, `ledger.integration.test.ts` ; mises maximales avec chaque jeu                                          |
+| Point                                                                         | État | Preuve                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grand livre en partie double, montants entiers, clé d'idempotence             | ✅   | `ledger.integration.test.ts` : déclencheurs de la base (transaction déséquilibrée refusée au COMMIT, solde modifié sans écriture refusé, ajout seul), même clé rejouée 20 fois en parallèle → un seul mouvement                                                                         |
+| Somme de tous les comptes constante (création par bonus tracée)               | ✅   | `auditLedger` après chaque scénario, opérations aléatoires concurrentes ; audit horaire en production et `deploy.sh audit`                                                                                                                                                              |
+| Solde jamais négatif (CHECK + verrou de ligne), aucun double débit concurrent | ✅   | 50 mises simultanées de 300 sur 5 000 → exactement 16 acceptées ; deux onglets, même mise → un seul débit                                                                                                                                                                               |
+| Reprise après panne : manche remboursée ou terminée                           | ✅   | manche ouverte remboursée au redémarrage, ou terminée si l'issue est connue ; connexion Postgres tuée en pleine transaction → rien d'appliqué                                                                                                                                           |
+| Barème : départ, bonus quotidien et série, renflouement, mises maximales      | ✅   | 5 000 au départ, bonus 1 000 + 100/jour (plafond 7), renflouement à 2 000 sous 100 : `economy.test.ts`, `ledger.integration.test.ts` ; mise maximale de chaque jeu dans le catalogue, appliquée par le serveur (`play.test.ts` : tous les jeux sauf le poker, qui se joue avec la cave) |
 
 ### Équité prouvable
 
@@ -117,22 +117,22 @@ d'entraînement, vérificateur, e2e ordinateur et téléphone.
 
 ### Sécurité
 
-| Point                                 | État | Preuve                                      |
-| ------------------------------------- | ---- | ------------------------------------------- |
-| CSP stricte et en-têtes de sécurité   | ✅   | `next.config.ts`, e2e : zéro violation      |
-| Dépendances sans vulnérabilité haute  | ✅   | `pnpm audit` bloquant en CI                 |
-| Aucun secret dans le dépôt            | ✅   | `.env` généré sur le serveur                |
-| Serveur autoritaire, limites de débit | ⚠️   | limite globale par IP/joueur ; jeux à venir |
+| Point                                 | État | Preuve                                                                                         |
+| ------------------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
+| CSP stricte et en-têtes de sécurité   | ✅   | `next.config.ts`, e2e : zéro violation                                                         |
+| Dépendances sans vulnérabilité haute  | ✅   | `pnpm audit` bloquant en CI                                                                    |
+| Aucun secret dans le dépôt            | ✅   | `.env` généré sur le serveur                                                                   |
+| Serveur autoritaire, limites de débit | ✅   | limite globale par IP/joueur, plus stricte route par route (jeux, live, poker, équité, compte) |
 
 ### Qualité, accessibilité, appareils
 
-| Point                                                                   | État | Preuve                                       |
-| ----------------------------------------------------------------------- | ---- | -------------------------------------------- |
-| TypeScript strict, ESLint typé, Prettier                                | ✅   | CI                                           |
-| Tests d'intégration contre vrai Postgres et Redis, seuils de couverture | ✅   | CI (shared ≥ 98 % des lignes, server ≥ 92 %) |
-| E2E ordinateur et téléphone, axe-core, CSP                              | ✅   | `e2e/smoke.spec.ts`                          |
-| Téléphone : aucun défilement horizontal                                 | ✅   | `expectNoHorizontalScroll` dans chaque e2e   |
-| Charge : 500 joueurs, 20 tables de poker, crash simultané               | ❌   |                                              |
+| Point                                                                   | État | Preuve                                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript strict, ESLint typé, Prettier                                | ✅   | CI                                                                                                                                                                     |
+| Tests d'intégration contre vrai Postgres et Redis, seuils de couverture | ✅   | CI (shared ≥ 98 % des lignes, server ≥ 92 %)                                                                                                                           |
+| E2E ordinateur et téléphone, axe-core, CSP                              | ✅   | `e2e/smoke.spec.ts`                                                                                                                                                    |
+| Téléphone : aucun défilement horizontal                                 | ✅   | `expectNoHorizontalScroll` dans chaque e2e                                                                                                                             |
+| Charge : 500 joueurs, 20 tables de poker, crash simultané               | ⚠️   | [`docs/CHARGE.md`](CHARGE.md) : p95 ≤ 22 ms, aucun écart au grand livre, arrêt brutal en pleine charge rattrapé ; mesuré sur une seule machine de test, pas sur le VPS |
 
 ### Données personnelles (RGPD)
 
@@ -141,3 +141,21 @@ d'entraînement, vérificateur, e2e ordinateur et téléphone.
 | Export JSON, suppression du compte      | ✅   | serveur : `account.integration.test.ts`, `ledger.integration.test.ts` ; écran : téléchargement et suppression (`e2e/shell.spec.ts`) |
 | Conservation limitée, purge automatique | ✅   | purge horaire : sessions expirées, temps de jeu > 90 j, invités sans session > 30 j (`account.integration.test.ts`)                 |
 | `/confidentialite`, `/mentions-legales` | ✅   | `e2e/shell.spec.ts` (ordinateur, téléphone, axe)                                                                                    |
+
+## C. Limites connues (dites franchement)
+
+- **Pas encore en ligne.** Le déploiement n'a été exécuté que sur un hôte simulé ; le certificat Let's Encrypt réel,
+  le nginx de glsc.fr et le service de profils réel ne sont vérifiés qu'au premier déploiement
+  ([`docs/DEPLOIEMENT.md`](DEPLOIEMENT.md)).
+- **Charge mesurée sur une seule machine** (4 cœurs partagés entre serveur, Postgres, Redis, site et générateur de
+  charge) : les chiffres de [`docs/CHARGE.md`](CHARGE.md) ne sont pas ceux du VPS, ni ceux d'un réseau réel.
+- **Sit & Go complet à 6 navigateurs** : la partie entière est vérifiée par les tests du serveur et le test de charge
+  (20 tables jouées jusqu'au vainqueur) ; dans un vrai navigateur, l'e2e couvre l'inscription, la table et les
+  actions, pas une partie de 6 humains jusqu'au bout.
+- **Saison mensuelle** : la remise à 5 000 ne touche que le solde ; les jetons engagés à cet instant (manche en
+  cours, cave à une table de poker) reviennent au joueur après le changement de mois.
+- **Tables en direct** : il n'y a pas de mode entraînement en direct ; on s'entraîne à la roulette et au blackjack
+  seuls, avec les mêmes règles.
+- **Classements de games.glsc.fr** : le fichier `results.jsonl` est testé, sa lecture par le collecteur du
+  portfolio ne le sera qu'une fois le casino en ligne.
+- **Copie des sauvegardes hors du serveur** : prise en charge, mais `BACKUP_REMOTE` reste à configurer.

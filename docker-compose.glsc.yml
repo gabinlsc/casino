@@ -2,7 +2,7 @@
 # machine. Activée automatiquement par deploy.sh si le réseau Docker « glsc-games_default » existe :
 #  - le serveur rejoint ce réseau pour appeler le service de profils (http://profiles:3301, jamais exposé) :
 #    un joueur connecté à son profil sur games.glsc.fr l'est aussi au casino ;
-#  - chaque partie terminée est ajoutée à /var/lib/glsc-games/casino/results.jsonl, que la sonde de
+#  - chaque séance de jeu terminée (et chaque Sit & Go) est ajoutée à /var/lib/glsc-games/casino/results.jsonl, que la sonde de
 #    admin.glsc.fr lit pour les classements et les succès de games.glsc.fr.
 services:
   server:

@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { isChipAmount } from '@casino/shared';
 import { AppError } from '../http-error';
-import { post, systemAccount, userAccount } from './ledger';
+import { houseAccount, post, userAccount } from './ledger';
 
 /**
  * Manches de jeu. Le cycle complet d'une mise est atomique :
@@ -148,7 +148,7 @@ export class Rounds {
     const r = await this.get<S>(tx, { id }, true);
     if (!r) throw new AppError(404, 'manche introuvable', 'no_round');
     if (r.status !== 'open') return r;
-    const house = await systemAccount(tx, 'house', this.cacheKey);
+    const house = await houseAccount(tx, id, this.cacheKey);
     const legs = [{ account: house, amount: r.stake - payout }];
     if (r.user_id) {
       const [player, escrow] = await Promise.all([
