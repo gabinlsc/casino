@@ -7,3 +7,4 @@ export * from './responsible';
 export * from './time';
 export * from './fair';
 export * from './verify';
+export * from './games';

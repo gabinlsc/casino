@@ -13,6 +13,8 @@ export function watchPage(page: Page) {
 
 /** Accessibilité (axe-core, WCAG 2.1 A et AA) : liste des violations graves ou critiques. */
 export async function audit(page: Page): Promise<string[]> {
+  // Une fenêtre qui apparaît en fondu fausserait les contrastes : on attend la fin des animations.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)));
   const res = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

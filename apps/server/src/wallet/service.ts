@@ -6,6 +6,8 @@ import {
   nextStreak,
   parisDay,
   refillAmount,
+  type WalletHistoryItem,
+  type WalletView,
 } from '@casino/shared';
 import type { Db } from '../db/pool';
 import { AppError } from '../http-error';
@@ -13,22 +15,8 @@ import { inTx, type UserService } from '../users/service';
 import { post, systemAccount, userAccount } from './ledger';
 import { Rounds, type Round } from './rounds';
 
-export interface WalletView {
-  balance: number;
-  /** Jetons engagés dans des manches en cours. */
-  inPlay: number;
-  daily: { claimedToday: boolean; streak: number; amount: number };
-  refill: { available: boolean; amount: number; usedToday: boolean };
-}
-
-export interface HistoryItem {
-  at: string;
-  kind: string;
-  amount: number;
-  balanceAfter: number;
-  game: string | null;
-  roundId: number | null;
-}
+export type { WalletView } from '@casino/shared';
+export type HistoryItem = WalletHistoryItem;
 
 /** Ce qu'une manche restée ouverte après une panne devient : terminée (issue déjà déterminée) ou remboursée. */
 export type RecoveryDecision = { payout: number; state?: unknown } | 'refund';

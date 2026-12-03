@@ -6,7 +6,7 @@ test('l’accueil s’affiche, sans erreur ni violation de CSP, et rappelle que 
 }) => {
   const problems = watchPage(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'CASINO' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Le casino/ })).toBeVisible();
   await expect(page.getByText(/aucune valeur/).first()).toBeVisible();
   expect(await audit(page)).toEqual([]);
   await expectNoHorizontalScroll(page);
