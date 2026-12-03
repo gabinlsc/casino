@@ -5,6 +5,7 @@ import { migrate } from './db/migrations';
 import { Metrics } from './metrics';
 import { createRedis, redisIsUp } from './redis';
 import { createServices } from './services';
+import { detectChipDumping } from './poker/collusion';
 import { auditLedger } from './wallet/audit';
 
 async function main(): Promise<void> {
@@ -28,9 +29,13 @@ async function main(): Promise<void> {
   // ---- Tables en direct : elles tournent en permanence (horloge à 250 ms) ----
   await services.roulette.start();
   await services.blackjack.start();
+  await services.pokerCash.start();
+  await services.pokerSng.start();
   const tableClock = setInterval(() => {
     services.roulette.tick().catch((err: unknown) => app.log.warn({ err }, 'roulette en direct'));
     services.blackjack.tick().catch((err: unknown) => app.log.warn({ err }, 'blackjack en direct'));
+    services.pokerCash.tick().catch((err: unknown) => app.log.warn({ err }, 'poker (tables)'));
+    services.pokerSng.tick().catch((err: unknown) => app.log.warn({ err }, 'poker (Sit & Go)'));
   }, 250);
   tableClock.unref();
   app.addHook('onClose', (_app, done) => {
@@ -54,6 +59,11 @@ async function main(): Promise<void> {
   };
   // Manches abandonnées (joueur parti en pleine partie) : reprises après 30 minutes d'inactivité.
   every(60_000, 'manches abandonnées', () => services.wallet.recoverOpenRounds(30 * 60_000));
+  // Poker : signalement du « chip dumping » (examen humain, rien n'est bloqué automatiquement).
+  every(10 * 60_000, 'poker : chip dumping', async () => {
+    const flags = await detectChipDumping(pool);
+    for (const f of flags) app.log.warn({ flag: f }, 'poker : chip dumping suspecté');
+  });
   // Audit du grand livre toutes les heures : toute anomalie est une alerte grave dans les journaux.
   every(3_600_000, 'audit du grand livre', async () => {
     const audit = await auditLedger(pool);

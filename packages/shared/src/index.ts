@@ -21,3 +21,7 @@ export * from './games/plinko';
 export * from './games/crash';
 export * from './games/mines';
 export * from './live';
+export * from './poker/evaluate';
+export * from './poker/holdem';
+export * from './poker/table';
+export * from './poker/bot';

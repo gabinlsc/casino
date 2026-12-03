@@ -35,8 +35,10 @@ export default function Confidentialite() {
         <li>
           <b>Tables à plusieurs</b> : une empreinte chiffrée (HMAC) de ton adresse IP — jamais
           l’adresse elle-même — pour empêcher deux comptes d’une même connexion de jouer à la même
-          table (intérêt légitime : un jeu équitable). Effacée au bout de 90 jours. Les messages du
-          chat sont conservés 30 jours, pour pouvoir traiter un signalement.
+          table (intérêt légitime : un jeu équitable). Effacée au bout de 90 jours, comme
+          l’historique des mains de poker (tes cartes, tes décisions, tes gains), qui sert aussi à
+          repérer les pertes volontaires au profit d’un complice. Les messages du chat sont
+          conservés 30 jours, pour pouvoir traiter un signalement.
         </li>
         <li>
           <b>Journaux techniques</b> du serveur (adresse IP, page demandée, date) : pour la sécurité

@@ -1,4 +1,9 @@
-import { BLACKJACK_LIVE, ROULETTE_LIVE, type ServerEnv } from '@casino/shared';
+import { BLACKJACK_LIVE, POKER_SNG, ROULETTE_LIVE, type ServerEnv } from '@casino/shared';
+import { AppError } from './http-error';
+import { PokerCash } from './poker/cash';
+import { ipTag } from './poker/collusion';
+import { PokerHistory } from './poker/history';
+import { PokerSng } from './poker/sng';
 import type { Db } from './db/pool';
 import { FairService } from './fair/service';
 import { GameEngine } from './games/engine';
@@ -33,8 +38,15 @@ export interface Services {
   liveTable: (id: string) => LiveTable | undefined;
   /** Branche l'émission temps réel sur toutes les tables. */
   bindLive: (emit: Emit) => void;
+  /** Connexion temps réel d'un joueur (poker : il parle ou se couche d'office s'il est parti). */
+  presence: (userId: string, online: boolean) => void;
+  /** Empreinte HMAC d'une adresse IP (anti-collusion au poker). */
+  ipTag: (ip: string) => string;
   roulette: LiveRoulette;
   blackjack: LiveBlackjack;
+  pokerCash: PokerCash;
+  pokerSng: PokerSng;
+  pokerHistory: PokerHistory;
 }
 
 export function createServices(env: ServerEnv, db: Db): Services {
@@ -87,12 +99,37 @@ export function createServices(env: ServerEnv, db: Db): Services {
   privacy.register({ export: (_q, userId) => games.exportFor(userId) });
   const liveRoulette = new LiveRoulette(db, users, wallet, fair, games);
   const liveBlackjack = new LiveBlackjack(db, users, wallet, fair, games);
+  const pokerCash = new PokerCash(db, users, wallet, fair);
+  const pokerSng = new PokerSng(db, users, wallet, fair);
+  const pokerHistory = new PokerHistory(db);
+  // Historique des mains : exporté, purgé après 90 jours (empreintes d'IP comprises), supprimé avec le compte.
+  privacy.register({
+    export: (_q, userId) => pokerHistory.exportFor(userId),
+    purge: () => pokerHistory.purge(),
+  });
+  // Supprimer son compte en étant assis à une table : refusé (il faut d'abord se lever, ou finir le tournoi).
+  privacy.register({
+    erase: (_tx, userId) => {
+      if (pokerCash.seated(userId) || pokerSng.seated(userId))
+        throw new AppError(
+          409,
+          'lève-toi des tables de poker (et termine ton tournoi) avant de supprimer ton compte',
+          'poker_seated',
+        );
+      return Promise.resolve();
+    },
+  });
   const fixed: Record<string, LiveTable> = {
     [ROULETTE_LIVE]: liveRoulette,
     [BLACKJACK_LIVE]: liveBlackjack,
+    // Salle d'attente des Sit & Go : la vue est la liste des tournois.
+    [POKER_SNG]: {
+      view: () => pokerSng.lobby(),
+      mine: (userId) => Promise.resolve(pokerSng.lobby(userId)),
+    },
   };
   const liveTable = (id: string): LiveTable | undefined =>
-    Object.hasOwn(fixed, id) ? fixed[id] : undefined;
+    Object.hasOwn(fixed, id) ? fixed[id] : (pokerCash.tables.get(id) ?? pokerSng.table(id));
   const chat = new ChatService(db, users, (room) => !!liveTable(room));
   // Messages du salon : exportés, purgés après 30 jours, supprimés avec le compte (cascade).
   privacy.register({ export: (_q, userId) => chat.exportFor(userId), purge: () => chat.purge() });
@@ -105,10 +142,20 @@ export function createServices(env: ServerEnv, db: Db): Services {
     chat,
     roulette: liveRoulette,
     blackjack: liveBlackjack,
+    pokerCash,
+    pokerSng,
+    pokerHistory,
     liveTable,
+    presence: (userId, online) => {
+      pokerCash.presence(userId, online);
+      pokerSng.presence(userId, online);
+    },
+    ipTag: (ip) => ipTag(env.SESSION_SECRET, ip),
     bindLive: (emit) => {
       liveRoulette.emit = emit;
       liveBlackjack.emit = emit;
+      pokerCash.emit = emit;
+      pokerSng.emit = emit;
     },
   };
 }

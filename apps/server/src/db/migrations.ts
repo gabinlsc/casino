@@ -287,6 +287,41 @@ export const MIGRATIONS: Migration[] = [
       ALTER TABLE fair_commits ADD COLUMN voided boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    id: '008_poker',
+    sql: `
+      -- ===== Poker : historique des mains (90 jours), empreinte d'IP par joueur et par main (anti-collusion) =====
+      CREATE TABLE poker_hands (
+        id          bigint PRIMARY KEY REFERENCES fair_commits(id),
+        game        text NOT NULL,
+        table_id    text NOT NULL,
+        table_name  text NOT NULL,
+        data        jsonb NOT NULL,
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX poker_hands_created_idx ON poker_hands (created_at);
+      CREATE TABLE poker_hand_players (
+        hand_id     bigint NOT NULL REFERENCES poker_hands(id) ON DELETE CASCADE,
+        user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        seat        smallint NOT NULL,
+        net         bigint NOT NULL,
+        ip_tag      text NOT NULL,
+        PRIMARY KEY (hand_id, user_id)
+      );
+      CREATE INDEX poker_hand_players_user_idx ON poker_hand_players (user_id, hand_id DESC);
+      -- Signalements de « chip dumping » : un joueur perd de façon répétée au profit du même adversaire.
+      CREATE TABLE poker_flags (
+        id          bigserial PRIMARY KEY,
+        loser_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        winner_id   uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        amount      bigint NOT NULL,
+        hands       integer NOT NULL,
+        reason      text NOT NULL,
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX poker_flags_created_idx ON poker_flags (created_at);
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */
