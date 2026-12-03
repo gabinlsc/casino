@@ -18,6 +18,10 @@ import {
   diceBetSchema,
   playDice,
   type DiceOutcome,
+  WHEELS,
+  playWheel,
+  wheelBetSchema,
+  type WheelOutcome,
 } from '@casino/shared';
 import { buildApp } from './app';
 import { auditLedger } from './wallet/audit';
@@ -262,6 +266,38 @@ describe.skipIf(!TEST_DB)('moteur de jeu : roulette', () => {
       bet: { amount: 10_001, chance: 5_000 },
     });
     expect(max.json()).toMatchObject({ code: 'max_bet' });
+    expect((await auditLedger(pool)).ok).toBe(true);
+  });
+
+  it('roue : gain recalculable sur chaque niveau de risque', async () => {
+    const { c } = await client();
+    let balance = STARTING_CHIPS;
+    const results: { r: PlayResponse<WheelOutcome>; bet: unknown }[] = [];
+    for (const risk of ['low', 'medium', 'high'] as const)
+      for (let i = 0; i < 6; i++) {
+        const bet = { amount: 30, risk };
+        const r = (await c.post('/api/games/wheel/play', { requestId: rid(), bet })).json<
+          PlayResponse<WheelOutcome>
+        >();
+        expect(r.outcome.multiplier).toBe(WHEELS[risk][r.outcome.index]);
+        expect(r.payout).toBe(Math.floor((30 * r.outcome.multiplier) / 10));
+        balance += r.payout - 30;
+        expect(r.balance).toBe(balance);
+        results.push({ r, bet });
+      }
+    const revealed = (await c.post('/api/fair/rotate')).json<FairState>().revealed[0]!;
+    for (const { r, bet } of results)
+      expect(
+        playWheel(
+          wheelBetSchema.parse(bet),
+          fairDraws(revealed.serverSeed, revealed.clientSeed, r.fair!.nonce),
+        ),
+      ).toEqual({ outcome: r.outcome, payout: r.payout });
+    const bad = await c.post('/api/games/wheel/play', {
+      requestId: rid(),
+      bet: { amount: 10, risk: 'extreme' },
+    });
+    expect(bad.statusCode).toBe(400);
     expect((await auditLedger(pool)).ok).toBe(true);
   });
 });

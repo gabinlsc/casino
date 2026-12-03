@@ -59,6 +59,7 @@ const READY = new Set([
   'video-poker',
   'baccarat',
   'dice',
+  'wheel',
 ]);
 
 export const GAMES: GameInfo[] = [
