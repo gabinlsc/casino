@@ -3,6 +3,7 @@ import type { Db } from './db/pool';
 import { FairService } from './fair/service';
 import { GameEngine } from './games/engine';
 import { roulette } from './games/roulette';
+import { slotGames } from './games/slots';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
 import { WalletService } from './wallet/service';
@@ -54,6 +55,7 @@ export function createServices(env: ServerEnv, db: Db): Services {
   privacy.register({ export: (_q, userId) => fair.exportFor(userId) });
   const games = new GameEngine(db, users, wallet, fair);
   games.register(roulette);
+  for (const g of slotGames) games.register(g);
   privacy.register({ export: (_q, userId) => games.exportFor(userId) });
   return { users, privacy, wallet, fair, games };
 }
