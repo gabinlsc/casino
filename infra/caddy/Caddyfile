@@ -1,0 +1,32 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Métriques Prometheus : jamais exposées publiquement.
+	handle /metrics* {
+		respond "Not found" 404
+	}
+
+	# API REST : le préfixe /api est conservé côté serveur.
+	handle /api/* {
+		reverse_proxy server:3001
+	}
+
+	# Temps réel (Socket.IO) : WebSocket proxifié nativement.
+	handle /ws/* {
+		reverse_proxy server:3001
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	@static path /fonts/*
+	header @static Cache-Control "public, max-age=604800"
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
