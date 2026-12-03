@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fairDraws, newDeck, roundDraws } from './fair';
 import { OCEAN, playSlots } from './games/slots';
 import { bjDeal } from './games/blackjack';
+import { vpDeal } from './games/video-poker';
 import { VERIFIERS, sharedRoundInputs, verify } from './verify';
 
 const SEED = 'f'.repeat(64);
@@ -81,5 +82,14 @@ describe('vérificateurs des jeux', () => {
       `toi ${s.shoe[0]} ${s.shoe[2]} · banque ${s.shoe[1]} (cachée ${s.shoe[3]})`,
     );
     expect(r.lines[1]!.value.split(' ')).toEqual(s.shoe.slice(4, 30));
+  });
+
+  it('vidéo poker : main servie et remplacements identiques au paquet du serveur', () => {
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 2, game: 'video-poker' });
+    const s = vpDeal({ amount: 1 }, fairDraws(SEED, 'c', 2));
+    expect(r.lines.map((l) => l.value)).toEqual([
+      s.deck.slice(0, 5).join(' '),
+      s.deck.slice(5, 10).join(' '),
+    ]);
   });
 });

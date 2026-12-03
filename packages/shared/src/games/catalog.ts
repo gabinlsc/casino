@@ -50,7 +50,14 @@ const g = (
 });
 
 /** Jeux livrés (les autres sont annoncés « Bientôt »). */
-const READY = new Set(['roulette', 'slots-fruits', 'slots-ocean', 'slots-space', 'blackjack']);
+const READY = new Set([
+  'roulette',
+  'slots-fruits',
+  'slots-ocean',
+  'slots-space',
+  'blackjack',
+  'video-poker',
+]);
 
 export const GAMES: GameInfo[] = [
   // prettier-ignore
@@ -60,12 +67,12 @@ export const GAMES: GameInfo[] = [
     g('slots-space', 'Cosmos', 'machines', 'Planètes alignées, gros multiplicateurs.', 95.99, 'lilac', 1_000),
     g('roulette', 'Roulette européenne', 'tables', 'Un seul zéro, toutes les mises classiques.', 97.3, 'mint', 10_000),
     g('blackjack', 'Blackjack', 'tables', '6 jeux, la banque reste sur 17 souple, 3 pour 2.', 99.6, 'coral', 5_000),
-    g('video-poker', 'Vidéo poker', 'tables', 'Jacks or Better 9/6, à vous de garder les bonnes cartes.', 99.54, 'peach', 1_000),
+    g('video-poker', 'Vidéo poker', 'tables', 'Jacks or Better 9/6, à toi de garder les bonnes cartes.', 99.54, 'peach', 1_000),
     g('baccarat', 'Baccarat', 'tables', 'Joueur, banque ou égalité : règles de tirage officielles.', 98.94, 'sky', 10_000),
-    g('crash', 'Crash', 'instantanes', 'La courbe monte… encaissez avant qu’elle s’écrase.', 99, 'coral', 10_000),
-    g('mines', 'Mines', 'instantanes', 'Une grille 5×5, des mines cachées, à vous de vous arrêter.', 99, 'mint', 5_000),
+    g('crash', 'Crash', 'instantanes', 'La courbe monte… encaisse avant qu’elle s’écrase.', 99, 'coral', 10_000),
+    g('mines', 'Mines', 'instantanes', 'Une grille 5×5, des mines cachées, à toi de t’arrêter.', 99, 'mint', 5_000),
     g('plinko', 'Plinko', 'instantanes', 'La bille rebondit de clou en clou jusqu’au multiplicateur.', 99, 'banana', 5_000),
-    g('dice', 'Dés', 'instantanes', 'Choisissez votre chance, de 1 à 98 %.', 99, 'lilac', 10_000),
+    g('dice', 'Dés', 'instantanes', 'Choisis ta chance, de 1 à 98 %.', 99, 'lilac', 10_000),
     g('wheel', 'Roue', 'instantanes', 'Une roue, trois niveaux de risque.', 99, 'peach', 5_000),
     g('roulette-live', 'Roulette en direct', 'direct', 'Une bille toutes les 30 secondes, avec tout le monde.', 97.3, 'mint', 10_000, true),
     g('blackjack-live', 'Blackjack en direct', 'direct', 'Cinq places autour du croupier.', 99.6, 'coral', 5_000, true),

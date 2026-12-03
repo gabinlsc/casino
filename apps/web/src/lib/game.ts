@@ -152,7 +152,7 @@ export function useStepGame<B, V>(gameId: string) {
   );
 
   const act = useCallback(
-    (action: string, step: number) =>
+    (action: unknown, step: number) =>
       round
         ? send(
             `/games/${gameId}/act`,

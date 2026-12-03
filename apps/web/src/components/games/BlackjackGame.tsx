@@ -148,7 +148,7 @@ export function BlackjackGame() {
       rules={<BlackjackRules />}
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
-      <div className="felt flex flex-col gap-4 p-4 sm:p-6" data-testid="table">
+      <div className="felt flex flex-col gap-4 overflow-hidden p-4 sm:p-6" data-testid="table">
         <section aria-label="Banque" className="flex min-h-36 flex-col items-center gap-2">
           <p className="font-display font-bold">
             Banque
