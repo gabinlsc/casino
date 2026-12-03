@@ -4,6 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import {
   STARTING_CHIPS,
   OCEAN,
+  bacBetSchema,
+  playBaccarat,
   fairDraws,
   playSlots,
   roulettePayout,
@@ -12,6 +14,7 @@ import {
   type PlayResponse,
   type RouletteOutcome,
   type SlotOutcome,
+  type BacOutcome,
 } from '@casino/shared';
 import { buildApp } from './app';
 import { auditLedger } from './wallet/audit';
@@ -188,6 +191,35 @@ describe.skipIf(!TEST_DB)('moteur de jeu : roulette', () => {
     });
     expect(ok.json()).toMatchObject({ stake: 1_000 });
     expect((await c.get('/api/games/slots-fruits')).json()).toEqual({ trainingLeft: 5 });
+    expect((await auditLedger(pool)).ok).toBe(true);
+  });
+
+  it('baccarat : mises multiples, gain recalculable, commission en jetons entiers', async () => {
+    const { c } = await client();
+    const bet = { player: 30, banker: 40, tie: 10, 'player-pair': 10 };
+    let balance = STARTING_CHIPS;
+    const results: PlayResponse<BacOutcome>[] = [];
+    for (let i = 0; i < 20; i++) {
+      const r = (await c.post('/api/games/baccarat/play', { requestId: rid(), bet })).json<
+        PlayResponse<BacOutcome>
+      >();
+      expect(r.stake).toBe(90);
+      expect(Number.isInteger(r.payout)).toBe(true);
+      balance += r.payout - 90;
+      expect(r.balance).toBe(balance);
+      results.push(r);
+    }
+    const revealed = (await c.post('/api/fair/rotate')).json<FairState>().revealed[0]!;
+    for (const r of results) {
+      const again = playBaccarat(
+        bacBetSchema.parse(bet),
+        fairDraws(revealed.serverSeed, revealed.clientSeed, r.fair!.nonce),
+      );
+      expect(r.outcome).toEqual(again.outcome);
+      expect(r.payout).toBe(again.payout);
+    }
+    const odd = await c.post('/api/games/baccarat/play', { requestId: rid(), bet: { banker: 30 } });
+    expect(odd.statusCode).toBe(400);
     expect((await auditLedger(pool)).ok).toBe(true);
   });
 });

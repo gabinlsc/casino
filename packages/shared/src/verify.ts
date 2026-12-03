@@ -10,6 +10,7 @@ import {
 import { pocketColor, spinRoulette } from './games/roulette';
 import { SLOT_MACHINES, playSlots } from './games/slots';
 import { BJ_DECKS } from './games/blackjack';
+import { BAC_DECKS, bacPlayCards } from './games/baccarat';
 import { gameById } from './games/catalog';
 
 /**
@@ -86,6 +87,19 @@ export const VERIFIERS: Verifier[] = [
       return [
         { label: 'Main servie', value: deck.slice(0, 5).join(' ') },
         { label: 'Cartes de remplacement, dans l’ordre', value: deck.slice(5, 10).join(' ') },
+      ];
+    },
+  },
+  {
+    id: 'baccarat',
+    label: 'Baccarat (sabot de 8 jeux)',
+    run: (d) => {
+      const o = bacPlayCards(shuffledShoe(d, BAC_DECKS));
+      const winner = { player: 'joueur', banker: 'banque', tie: 'égalité' }[o.winner];
+      return [
+        { label: 'Joueur', value: `${o.player.join(' ')} → ${o.playerTotal}` },
+        { label: 'Banque', value: `${o.banker.join(' ')} → ${o.bankerTotal}` },
+        { label: 'Résultat', value: winner },
       ];
     },
   },
