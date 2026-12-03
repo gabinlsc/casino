@@ -1,5 +1,6 @@
 import { GAMES, GAME_CATEGORIES } from '@casino/shared';
 import { Lock } from 'lucide-react';
+import Link from 'next/link';
 
 const BG = {
   banana: 'bg-banana',
@@ -20,8 +21,21 @@ export function GameGrid() {
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {GAMES.filter((g) => g.category === c.id).map((g) => (
-              <li key={g.id} className={`card flex flex-col gap-2 p-4 ${BG[g.color]}`}>
-                <h3 className="text-xl">{g.name}</h3>
+              <li
+                key={g.id}
+                className={`card relative flex flex-col gap-2 p-4 ${BG[g.color]} ${
+                  g.ready ? 'transition hover:-translate-y-0.5 hover:shadow-pop-lg' : ''
+                }`}
+              >
+                <h3 className="text-xl">
+                  {g.ready ? (
+                    <Link href={`/jeux/${g.id}`} className="after:absolute after:inset-0">
+                      {g.name}
+                    </Link>
+                  ) : (
+                    g.name
+                  )}
+                </h3>
                 <p className="flex-1 text-sm font-medium">{g.pitch}</p>
                 <p className="flex flex-wrap items-center gap-2 text-xs font-bold">
                   {g.rtp !== null && (
@@ -32,7 +46,11 @@ export function GameGrid() {
                       <Lock className="h-3 w-3" strokeWidth={3} aria-hidden /> Profil glsc.fr
                     </span>
                   )}
-                  <span className="pill ml-auto bg-white">Bientôt</span>
+                  {g.ready ? (
+                    <span className="pill ml-auto bg-ink text-white">Jouer</span>
+                  ) : (
+                    <span className="pill ml-auto bg-white">Bientôt</span>
+                  )}
                 </p>
               </li>
             ))}

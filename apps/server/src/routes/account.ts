@@ -89,7 +89,15 @@ export function registerAccountRoutes(api: FastifyInstance, deps: AccountDeps): 
 
   api.post(
     '/auth/guest',
-    { config: { rateLimit: { max: 10, timeWindow: '1 hour', keyGenerator: (r) => r.ip } } },
+    {
+      config: {
+        rateLimit: {
+          max: env.GUEST_SIGNUPS_PER_HOUR,
+          timeWindow: '1 hour',
+          keyGenerator: (r) => r.ip,
+        },
+      },
+    },
     async (req, reply) => {
       const body = guestSchema.parse(req.body);
       // Déjà connecté (invité ou profil) : pas de second compte.

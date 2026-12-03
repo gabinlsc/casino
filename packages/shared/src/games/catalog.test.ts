@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAMES, GAME_CATEGORIES, gameById } from './games';
+import { GAMES, GAME_CATEGORIES, gameById } from './catalog';
 
 describe('catalogue des jeux', () => {
   it('identifiants uniques, catégories connues, tables à plusieurs réservées aux profils', () => {
