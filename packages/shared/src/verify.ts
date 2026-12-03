@@ -15,6 +15,7 @@ import { gameById } from './games/catalog';
 import { DICE_SIDES } from './games/dice';
 import { WHEELS, WHEEL_RISKS, WHEEL_RISK_NAMES } from './games/wheel';
 import { PLINKO_MAX_ROWS } from './games/plinko';
+import { CRASH_MAX, crashPoint } from './games/crash';
 
 /**
  * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
@@ -151,6 +152,24 @@ export const VERIFIERS: Verifier[] = [
           value: [8, 10, 12, 14, 16]
             .map((n) => `${n} : ${path.slice(0, n).reduce((a, b) => a + b, 0)}`)
             .join(' · '),
+        },
+      ];
+    },
+  },
+  {
+    id: 'crash',
+    label: 'Crash',
+    run: (d) => {
+      const c = crashPoint(d);
+      const x = (m: number) =>
+        `×${(m / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })}`;
+      return [
+        {
+          label: 'Point de crash',
+          value:
+            c >= CRASH_MAX
+              ? `${x(CRASH_MAX)} (plafond atteint : encaissé à ×1 000)`
+              : `${x(Math.max(100, c))}${c < 100 ? ' (crash immédiat)' : ''}`,
         },
       ];
     },

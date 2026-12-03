@@ -49,7 +49,15 @@ export interface StepGame<B, S, A, V> {
   view: (state: S) => V;
   /** Termine une manche abandonnée sans rien miser de plus (rester, encaisser…). */
   autoFinish: (state: S) => void;
+  /**
+   * Attente (ms) avant d'appliquer l'action, hors transaction : un jeu en temps réel (crash) fait patienter la
+   * requête « attendre la fin » jusqu'à l'instant connu du serveur seul. Plafonnée à `MAX_ACT_DELAY_MS`.
+   */
+  delay?: (state: S, action: A) => number;
 }
+
+/** Attente maximale d'une action ; au-delà, le client renvoie sa requête. */
+export const MAX_ACT_DELAY_MS = 20_000;
 
 /** Manche en plusieurs décisions inactive depuis ce délai : terminée automatiquement. */
 export const STEP_IDLE_MS = 30 * 60_000;
@@ -339,6 +347,7 @@ export class GameEngine {
     const g = this.stepGame(gameId);
     const req = actRequestSchema.parse(raw);
     const action = g.actionSchema.parse(req.action);
+    if (g.delay) await this.waitBeforeAct(g, userId, req.training ? null : req.roundId, action);
     if (req.training) return this.actTraining(userId, g, req.step, action);
     if (req.roundId === null) throw new AppError(400, 'manche manquante', 'no_round');
     const roundId = req.roundId;
@@ -374,6 +383,31 @@ export class GameEngine {
       await this.users.touchPlay(userId, tx);
       return this.saveStep(tx, g, userId, r.id, r.stake, r.state);
     });
+  }
+
+  /** Attente demandée par le jeu (lecture seule de l'état, aucun verrou tenu pendant l'attente). */
+  private async waitBeforeAct(
+    g: StepGame<unknown, unknown, unknown, unknown>,
+    userId: string,
+    roundId: number | null,
+    action: unknown,
+  ): Promise<void> {
+    let state: unknown;
+    if (roundId === null) {
+      const { rows } = await this.db.query<{ state: { game: unknown } }>(
+        'SELECT state FROM training_rounds WHERE user_id = $1 AND game = $2',
+        [userId, g.id],
+      );
+      state = rows[0]?.state.game;
+    } else {
+      const r = await this.wallet.rounds.get<StepStored<unknown, unknown>>(this.db, {
+        id: roundId,
+      });
+      if (r && r.user_id === userId && r.status === 'open') state = r.state.game;
+    }
+    if (state === undefined) return;
+    const ms = Math.min(g.delay!(state, action), MAX_ACT_DELAY_MS);
+    if (ms > 0) await new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   /** Mise supplémentaire d'une action, ou 400 si l'action est impossible. */

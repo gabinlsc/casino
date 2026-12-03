@@ -8,6 +8,7 @@ import { bacBetSchema, playBaccarat } from './games/baccarat';
 import { diceBetSchema, playDice } from './games/dice';
 import { playWheel, wheelBetSchema } from './games/wheel';
 import { playPlinko } from './games/plinko';
+import { crashPoint } from './games/crash';
 import { VERIFIERS, sharedRoundInputs, verify } from './verify';
 
 const SEED = 'f'.repeat(64);
@@ -134,5 +135,13 @@ describe('vérificateurs des jeux', () => {
       outcome.path.map((b) => (b ? 'D' : 'G')),
     );
     expect(r.lines[1]!.value).toContain(`12 : ${outcome.slot}`);
+  });
+
+  it('crash : point de crash identique au serveur', () => {
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 12, game: 'crash' });
+    const c = Math.max(100, crashPoint(fairDraws(SEED, 'c', 12)));
+    expect(r.lines[0]!.value).toContain(
+      `×${(c / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })}`,
+    );
   });
 });
