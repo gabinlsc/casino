@@ -9,7 +9,11 @@ export function registerGameRoutes(api: FastifyInstance, games: GameEngine): voi
   api.get('/games/:id', async (req, reply) => {
     void reply.header('Cache-Control', 'no-store');
     const { id } = params.parse(req.params);
-    return { trainingLeft: await games.trainingLeft(requireUser(req), id) };
+    const user = requireUser(req);
+    return {
+      trainingLeft: await games.trainingLeft(user, id),
+      ...(games.isStep(id) ? { current: await games.current(user, id) } : {}),
+    };
   });
 
   api.post(
@@ -17,7 +21,17 @@ export function registerGameRoutes(api: FastifyInstance, games: GameEngine): voi
     { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } },
     async (req) => {
       const { id } = params.parse(req.params);
-      return games.play(requireUser(req), id, req.body);
+      const user = requireUser(req);
+      return games.isStep(id) ? games.start(user, id, req.body) : games.play(user, id, req.body);
+    },
+  );
+
+  api.post(
+    '/games/:id/act',
+    { config: { rateLimit: { max: 600, timeWindow: '1 minute' } } },
+    async (req) => {
+      const { id } = params.parse(req.params);
+      return games.act(requireUser(req), id, req.body);
     },
   );
 }

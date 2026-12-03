@@ -31,6 +31,11 @@ const config: Config = {
       },
       borderWidth: { 3: '3px' },
       keyframes: {
+        // Carte distribuée : arrive du sabot (en haut à droite) et se pose.
+        deal: {
+          '0%': { transform: 'translate(60px, -40px) rotate(12deg)', opacity: '0' },
+          '100%': { transform: 'translate(0, 0) rotate(0)', opacity: '1' },
+        },
         toast: {
           '0%': { transform: 'translateY(-16px) rotate(-3deg) scale(0.9)', opacity: '0' },
           '60%': { transform: 'translateY(2px) rotate(1deg) scale(1.03)', opacity: '1' },
@@ -49,6 +54,7 @@ const config: Config = {
         },
       },
       animation: {
+        deal: 'deal 0.3s ease-out both',
         toast: 'toast 0.35s ease-out',
         pop: 'pop 0.45s ease-out both',
         modal: 'modal 0.28s ease-out both',

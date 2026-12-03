@@ -18,9 +18,15 @@ import { Rounds, type Round } from './rounds';
 export type { WalletView } from '@casino/shared';
 export type HistoryItem = WalletHistoryItem;
 
-/** Ce qu'une manche restée ouverte après une panne devient : terminée (issue déjà déterminée) ou remboursée. */
-export type RecoveryDecision = { payout: number; state?: unknown } | 'refund';
-export type RoundRecovery = (round: Round<unknown>) => RecoveryDecision | Promise<RecoveryDecision>;
+/**
+ * Ce qu'une manche restée ouverte devient : terminée (issue déterminée), remboursée, ou laissée ouverte (le joueur
+ * est encore en train de jouer).
+ */
+export type RecoveryDecision = { payout: number; state?: unknown } | 'refund' | 'keep';
+export type RoundRecovery = (
+  round: Round<unknown>,
+  tx: pg.PoolClient,
+) => RecoveryDecision | Promise<RecoveryDecision>;
 
 const yesterdayOf = (day: string): string => {
   const d = new Date(`${day}T12:00:00Z`);
@@ -240,7 +246,8 @@ export class WalletService {
         const r = await this.rounds.get(tx, { id }, true);
         if (!r || r.status !== 'open') return;
         const fn = this.recoveries.get(r.game);
-        const decision: RecoveryDecision = fn ? await fn(r) : 'refund';
+        const decision: RecoveryDecision = fn ? await fn(r, tx) : 'refund';
+        if (decision === 'keep') return;
         if (decision === 'refund') {
           await this.rounds.refund(tx, id, 'recovered');
           refunded++;

@@ -255,6 +255,19 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: '006_step_training',
+    sql: `
+      -- ===== Manche d'entraînement en cours d'un jeu en plusieurs décisions (une par joueur et par jeu) =====
+      CREATE TABLE training_rounds (
+        user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        game        text NOT NULL,
+        state       jsonb NOT NULL,
+        updated_at  timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (user_id, game)
+      );
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */
