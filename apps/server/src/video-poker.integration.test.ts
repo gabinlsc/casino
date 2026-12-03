@@ -57,7 +57,8 @@ describe.skipIf(!TEST_DB)('vidéo poker', () => {
       const d = (await deal(c, 20)).json<Res>();
       expect(d).toMatchObject({ done: false, payout: null, stake: 20 });
       expect(JSON.stringify(d)).not.toContain('deck');
-      const hold = vpBestHold(d.view.hand);
+      // Gardes variées (le calcul du meilleur choix est lent sous mesure de couverture).
+      const hold = [0, 1, 2, 3, 4].filter((k) => (i >> k) & 1);
       const r = (await draw(c, d, hold)).json<Res>();
       expect(r.done).toBe(true);
       expect(r.view.hand.filter((_, k) => hold.includes(k))).toEqual(
