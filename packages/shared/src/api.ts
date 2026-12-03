@@ -89,6 +89,8 @@ export interface FairCommitView {
   /** Null tant que la manche n'est pas terminée. */
   serverSeed: string | null;
   clientSeed: string;
+  /** Manche annulée avant le tirage (mises remboursées) : la graine est publiée, aucun tirage n'a eu lieu. */
+  voided: boolean;
   createdAt: string;
 }
 

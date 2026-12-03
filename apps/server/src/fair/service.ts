@@ -220,10 +220,12 @@ export class FairService {
       game: string;
       server_hash: string;
       server_seed: string | null;
+      voided: boolean;
       created_at: Date;
-    }>('SELECT id, game, server_hash, server_seed, created_at FROM fair_commits WHERE id = $1', [
-      id,
-    ]);
+    }>(
+      'SELECT id, game, server_hash, server_seed, voided, created_at FROM fair_commits WHERE id = $1',
+      [id],
+    );
     const r = rows[0];
     if (!r) return null;
     return {
@@ -232,6 +234,7 @@ export class FairService {
       serverHash: r.server_hash,
       serverSeed: r.server_seed,
       clientSeed: roundClientSeed(r.game, r.id),
+      voided: r.voided,
       createdAt: r.created_at.toISOString(),
     };
   }

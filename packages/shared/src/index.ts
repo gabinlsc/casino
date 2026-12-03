@@ -19,3 +19,4 @@ export * from './games/wheel';
 export * from './games/plinko';
 export * from './games/crash';
 export * from './games/mines';
+export * from './live';

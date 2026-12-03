@@ -53,6 +53,15 @@ export const VERIFIERS: Verifier[] = [
       return [{ label: 'Case tirée', value: `${n} (${pocketColor(n)})` }];
     },
   },
+  {
+    id: 'roulette-live',
+    label: 'Roulette en direct (manche partagée)',
+    shared: true,
+    run: (d) => {
+      const n = spinRoulette(d);
+      return [{ label: 'Case tirée', value: `${n} (${pocketColor(n)})` }];
+    },
+  },
   ...Object.values(SLOT_MACHINES).map((m): Verifier => ({
     id: m.id,
     label: `Machine à sous ${gameById(m.id)?.name ?? m.id}`,
