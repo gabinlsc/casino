@@ -17,6 +17,48 @@ export const MIGRATIONS: Migration[] = [
       CREATE EXTENSION IF NOT EXISTS pgcrypto;
     `,
   },
+  {
+    id: '002_users_sessions',
+    sql: `
+      -- Joueur : invité (cookie seulement) ou rattaché à un profil glsc.fr (glsc_pid). Aucune donnée d'identité civile.
+      CREATE TABLE users (
+        id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        kind              text NOT NULL CHECK (kind IN ('guest', 'profile')),
+        display_name      text NOT NULL CHECK (char_length(display_name) BETWEEN 1 AND 24),
+        glsc_pid          text UNIQUE CHECK (glsc_pid ~ '^[0-9a-f]{16}$'),
+        -- Déclaration de majorité (date) : sans elle, ni jeu ni bonus.
+        adult_at          timestamptz,
+        -- Jeu responsable : pause volontaire et limite de temps quotidienne (minutes).
+        pause_until       timestamptz,
+        limit_minutes     integer CHECK (limit_minutes > 0),
+        limit_pending     integer CHECK (limit_pending > 0),
+        limit_pending_at  timestamptz,
+        created_at        timestamptz NOT NULL DEFAULT now(),
+        last_seen_at      timestamptz NOT NULL DEFAULT now(),
+        CHECK ((kind = 'profile') = (glsc_pid IS NOT NULL))
+      );
+      CREATE INDEX users_guest_seen_idx ON users (last_seen_at) WHERE kind = 'guest';
+
+      -- Sessions : seul le hash SHA-256 du jeton est stocké.
+      CREATE TABLE sessions (
+        token_hash  bytea PRIMARY KEY,
+        user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        expires_at  timestamptz NOT NULL
+      );
+      CREATE INDEX sessions_user_idx ON sessions (user_id);
+      CREATE INDEX sessions_expiry_idx ON sessions (expires_at);
+
+      -- Temps de jeu par jour (heure de Paris) : limite quotidienne et rappel horaire.
+      CREATE TABLE play_time (
+        user_id  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        day      date NOT NULL,
+        seconds  integer NOT NULL DEFAULT 0 CHECK (seconds >= 0),
+        last_at  timestamptz NOT NULL,
+        PRIMARY KEY (user_id, day)
+      );
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */

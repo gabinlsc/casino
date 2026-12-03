@@ -7,6 +7,16 @@ import type { Db } from './db/pool';
 import { AppError } from './http-error';
 import { isPrivateIp, type Metrics } from './metrics';
 import { redisIsUp, type Redis } from './redis';
+import { registerSession } from './plugins/session';
+import { registerAccountRoutes } from './routes/account';
+import { createServices, type Services } from './services';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Services métier (accès direct dans les tests). */
+    casino: Services;
+  }
+}
 
 const VERSION = process.env['APP_VERSION'] ?? 'dev';
 
@@ -16,6 +26,10 @@ export interface AppDeps {
   redis?: Redis;
   /** Métriques Prometheus (exposées sur /metrics, réseau privé uniquement). */
   metrics?: Metrics;
+  /** Services déjà assemblés (sinon créés ici). */
+  services?: Services;
+  /** Injectable pour simuler le service de profils glsc.fr dans les tests. */
+  fetchImpl?: typeof fetch;
 }
 
 /** Fabrique l'application Fastify, séparée de `index.ts` pour être testée avec `app.inject()` sans ouvrir de port. */
@@ -44,6 +58,10 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
     // Redis tombé : on laisse passer plutôt que de refuser tout le trafic.
     skipOnError: true,
   });
+
+  const services = deps.services ?? createServices(env, deps.db);
+  app.decorate('casino', services);
+  await registerSession(app, env, deps.db);
 
   const metrics = deps.metrics;
   if (metrics) {
@@ -95,6 +113,13 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
           version: VERSION,
           services: { db: dbUp ? 'up' : 'down', redis: redisUp ? 'up' : 'down' },
         };
+      });
+      registerAccountRoutes(api, {
+        db: deps.db,
+        env,
+        users: services.users,
+        privacy: services.privacy,
+        ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}),
       });
       done();
     },
