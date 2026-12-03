@@ -11,6 +11,12 @@ export function Footer() {
         <Link className="underline" href="/regles">
           Règles
         </Link>
+        <Link className="underline" href="/classements">
+          Classements
+        </Link>
+        <Link className="underline" href="/defis">
+          Défis et succès
+        </Link>
         <Link className="underline" href="/jeu-responsable">
           Jeu responsable
         </Link>

@@ -75,7 +75,40 @@ export default function Regles() {
       <p>
         Le 1<sup>er</sup> de chaque mois à minuit (heure de Paris), une nouvelle saison commence :
         tous les soldes repartent à {formatChips(STARTING_CHIPS)} jetons et le classement « Fortune
-        » repart de zéro. Le palmarès des saisons passées reste consultable.
+        » repart de zéro. Le palmarès des saisons passées reste consultable. Les jetons engagés à ce
+        moment-là (partie en cours, place à une table de poker) ne sont pas touchés.
+      </p>
+
+      <h2>Classements, défis et succès</h2>
+      <p>
+        Seuls les profils des jeux de glsc.fr apparaissent dans les{' '}
+        <Link href="/classements">classements</Link> : un compte invité joue, mais n’est pas classé.
+        Chaque onglet indique ton rang dans cet onglet.
+      </p>
+      <ul>
+        <li>
+          <b>Fortune</b> : solde et jetons en jeu, saison du mois ; les 10 premiers entrent au
+          palmarès.
+        </li>
+        <li>
+          <b>Semaine</b> : gain net (gains − mises) depuis lundi, tous jeux.
+        </li>
+        <li>
+          <b>Par jeu</b> : gain net du mois sur un jeu.
+        </li>
+        <li>
+          <b>Plus gros coup</b> : le plus beau gain en une partie, depuis toujours, en
+          multiplicateur (gain ÷ mise) ou en jetons (gain − mise) ; hors poker.
+        </li>
+        <li>
+          <b>Poker</b> : jetons gagnés aux tables du mois (comptés quand tu te lèves) ; Sit & Go :
+          victoires, puis deuxièmes places.
+        </li>
+      </ul>
+      <p>
+        Les <Link href="/defis">défis du jour</Link> (trois par jour, les mêmes pour tous) et les
+        succès (permanents) rapportent des jetons, à récupérer une fois. Seules les vraies parties
+        comptent : jamais l’entraînement. Une pause volontaire suspend aussi ces récompenses.
       </p>
 
       <h2>Pas de transfert entre joueurs</h2>

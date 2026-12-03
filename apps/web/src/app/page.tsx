@@ -19,6 +19,12 @@ export default function Home() {
             n’ont aucune valeur. Aucun gain réel.
           </p>
           <p className="flex flex-wrap gap-2">
+            <Link className="btn btn-banana" href="/classements">
+              Classements
+            </Link>
+            <Link className="btn btn-mint" href="/defis">
+              Défis du jour
+            </Link>
             <Link className="btn" href="/regles">
               Les règles
             </Link>

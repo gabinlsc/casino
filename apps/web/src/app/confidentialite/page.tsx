@@ -25,8 +25,9 @@ export default function Confidentialite() {
         </li>
         <li>
           <b>Tes jetons et tes parties</b> : mouvements de jetons, parties jouées, graines d’équité,
-          bonus récupérés. Pour le jeu, la vérification des tirages et les classements. Conservés
-          avec le compte.
+          bonus, défis et succès récupérés. Pour le jeu, la vérification des tirages et les
+          classements. Conservés avec le compte. Le palmarès d’une saison garde le pseudo des 10
+          premiers profils, jusqu’à la suppression de leur compte.
         </li>
         <li>
           <b>Ton temps de jeu</b> par jour : pour la limite et le rappel horaire. Effacé au bout de
@@ -63,8 +64,10 @@ export default function Confidentialite() {
       <p>
         Personne d’autre que l’éditeur. Ton pseudo est visible des autres joueurs (tables,
         classements) ; avec un profil glsc.fr, tes résultats apparaissent aussi dans les classements
-        de <a href="https://games.glsc.fr">games.glsc.fr</a>, du même éditeur. Les données sont
-        hébergées en Allemagne (IONOS), dans l’Union européenne.
+        de <a href="https://games.glsc.fr">games.glsc.fr</a>, du même éditeur : pour chaque séance
+        de jeu, le jeu, la date et ton gain net (et ta place à un Sit & Go). Jamais pour un compte
+        invité ni pour l’entraînement. Les données sont hébergées en Allemagne (IONOS), dans l’Union
+        européenne.
       </p>
 
       <h2>Tes droits</h2>

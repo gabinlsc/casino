@@ -22,6 +22,10 @@ import { LiveBlackjack } from './live/blackjack';
 import type { LiveTable } from './live/hub';
 import type { Emit } from './live/roulette';
 import { LiveRoulette } from './live/roulette';
+import { BoardService } from './social/boards';
+import { ResultsService } from './social/results';
+import { RewardService } from './social/rewards';
+import { SeasonService } from './social/seasons';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
 import { WalletService } from './wallet/service';
@@ -47,6 +51,10 @@ export interface Services {
   pokerCash: PokerCash;
   pokerSng: PokerSng;
   pokerHistory: PokerHistory;
+  results: ResultsService;
+  boards: BoardService;
+  rewards: RewardService;
+  seasons: SeasonService;
 }
 
 export function createServices(env: ServerEnv, db: Db): Services {
@@ -128,6 +136,15 @@ export function createServices(env: ServerEnv, db: Db): Services {
       mine: (userId) => Promise.resolve(pokerSng.lobby(userId)),
     },
   };
+  // Résultats pour games.glsc.fr : séances et Sit & Go des profils, jamais l'entraînement ni les invités.
+  const results = new ResultsService(db, env.RESULTS_FILE);
+  pokerSng.onFinished = (tx, roundIds) => results.tournament(tx, roundIds);
+  privacy.register({
+    erase: (tx, userId) => results.erase(tx, userId),
+    purge: () => results.purge(),
+  });
+  const rewards = new RewardService(db, wallet);
+  privacy.register({ export: (q, userId) => rewards.exportFor(q, userId) });
   const liveTable = (id: string): LiveTable | undefined =>
     Object.hasOwn(fixed, id) ? fixed[id] : (pokerCash.tables.get(id) ?? pokerSng.table(id));
   const chat = new ChatService(db, users, (room) => !!liveTable(room));
@@ -145,6 +162,10 @@ export function createServices(env: ServerEnv, db: Db): Services {
     pokerCash,
     pokerSng,
     pokerHistory,
+    results,
+    boards: new BoardService(db),
+    rewards,
+    seasons: new SeasonService(db),
     liveTable,
     presence: (userId, online) => {
       pokerCash.presence(userId, online);

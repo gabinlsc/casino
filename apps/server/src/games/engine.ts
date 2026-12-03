@@ -571,9 +571,10 @@ export async function recordPlay(
   game: string,
   stake: number,
   payout: number,
+  place: number | null = null,
 ): Promise<void> {
   await tx.query(
-    'INSERT INTO plays (user_id, round_id, game, stake, payout) VALUES ($1, $2, $3, $4, $5)',
-    [userId, roundId, game, stake, payout],
+    'INSERT INTO plays (user_id, round_id, game, stake, payout, place) VALUES ($1, $2, $3, $4, $5, $6)',
+    [userId, roundId, game, stake, payout, place],
   );
 }

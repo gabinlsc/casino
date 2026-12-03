@@ -17,6 +17,9 @@ const KIND_LABEL: Record<string, string> = {
   win: 'Gain',
   loss: 'Manche perdue',
   refund: 'Remboursement',
+  challenge: 'Défi du jour',
+  achievement: 'Succès',
+  season: 'Nouvelle saison (solde remis à 5 000)',
 };
 
 export function WalletPanel() {

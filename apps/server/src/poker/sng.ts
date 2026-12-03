@@ -79,6 +79,9 @@ export class PokerSng {
     return run;
   }
 
+  /** Tournoi terminé, dans la transaction des prix (résultats pour games.glsc.fr). */
+  onFinished?: (tx: pg.PoolClient, roundIds: number[]) => Promise<void>;
+
   private knows(roundId: number): boolean {
     if (this.forming?.entries.some((e) => e.roundId === roundId)) return true;
     for (const t of this.running.values())
@@ -303,8 +306,12 @@ export class PokerSng {
     for (const r of t.results) {
       const e = t.entries.find((x) => x.userId === r.userId)!;
       await this.wallet.rounds.settle(tx, e.roundId, r.prize, { sng: t.id, place: r.place });
-      await recordPlay(tx, e.userId, e.roundId, POKER_SNG, SNG_BUY_IN, r.prize);
+      await recordPlay(tx, e.userId, e.roundId, POKER_SNG, SNG_BUY_IN, r.prize, r.place);
     }
+    await this.onFinished?.(
+      tx,
+      t.entries.map((e) => e.roundId),
+    );
     for (const r of t.results)
       this.emitFn(`user:${r.userId}`, 'sng:finished', { id: t.id, place: r.place, prize: r.prize });
   }
