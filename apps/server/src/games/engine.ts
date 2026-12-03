@@ -127,7 +127,7 @@ export class GameEngine {
     return g;
   }
 
-  private async recordPlay(
+  private recordPlay(
     tx: pg.PoolClient,
     userId: string,
     roundId: number,
@@ -135,10 +135,7 @@ export class GameEngine {
     stake: number,
     payout: number,
   ): Promise<void> {
-    await tx.query(
-      'INSERT INTO plays (user_id, round_id, game, stake, payout) VALUES ($1, $2, $3, $4, $5)',
-      [userId, roundId, game, stake, payout],
-    );
+    return recordPlay(tx, userId, roundId, game, stake, payout);
   }
 
   private game(id: string): OneShotGame<unknown, unknown> {
@@ -529,7 +526,8 @@ export class GameEngine {
   }
 
   /** Consomme une partie d'entraînement ; renvoie le nombre utilisé. */
-  private async useTraining(tx: pg.PoolClient, userId: string, game: string): Promise<number> {
+  /** Consomme une partie d'entraînement (409 si épuisées) ; renvoie le nombre utilisé. */
+  async useTraining(tx: pg.PoolClient, userId: string, game: string): Promise<number> {
     const { rows } = await tx.query<{ used: number }>(
       `INSERT INTO training_counts (user_id, game, used) VALUES ($1, $2, 1)
        ON CONFLICT (user_id, game) DO UPDATE SET used = training_counts.used + 1
@@ -564,4 +562,19 @@ export class GameEngine {
     ]);
     return { plays: plays.rows, training: training.rows };
   }
+}
+
+/** Statistiques : une partie réglée (classements, résultats). */
+export async function recordPlay(
+  tx: pg.PoolClient,
+  userId: string,
+  roundId: number,
+  game: string,
+  stake: number,
+  payout: number,
+): Promise<void> {
+  await tx.query(
+    'INSERT INTO plays (user_id, round_id, game, stake, payout) VALUES ($1, $2, $3, $4, $5)',
+    [userId, roundId, game, stake, payout],
+  );
 }

@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import { ZodError } from 'zod';
-import type { HealthResponse, ServerEnv } from '@casino/shared';
+import { ROULETTE_LIVE, type HealthResponse, type ServerEnv } from '@casino/shared';
 import type { Db } from './db/pool';
 import { AppError } from './http-error';
 import { isPrivateIp, type Metrics } from './metrics';
@@ -12,6 +12,8 @@ import { registerAccountRoutes } from './routes/account';
 import { registerWalletRoutes } from './routes/wallet';
 import { registerFairRoutes } from './routes/fair';
 import { registerGameRoutes } from './routes/games';
+import { registerLiveRoutes } from './routes/live';
+import { attachLiveHub } from './live/hub';
 import { createServices, type Services } from './services';
 
 declare module 'fastify' {
@@ -133,10 +135,17 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
       registerWalletRoutes(api, services.wallet);
       registerFairRoutes(api, services.fair);
       registerGameRoutes(api, services.games);
+      registerLiveRoutes(api, { roulette: services.roulette, games: services.games });
       done();
     },
     { prefix: '/api' },
   );
 
+  attachLiveHub(app, {
+    db: deps.db,
+    publicUrl: env.PUBLIC_URL,
+    chat: services.chat,
+    tables: { [ROULETTE_LIVE]: services.roulette },
+  });
   return app;
 }

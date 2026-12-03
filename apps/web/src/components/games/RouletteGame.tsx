@@ -1,15 +1,13 @@
 'use client';
 
 import {
-  ROULETTE_BETS,
-  RED_NUMBERS,
   gameById,
   pocketColor,
   type FairRef,
   type RouletteBet,
   type RouletteOutcome,
 } from '@casino/shared';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChipPicker } from '@/components/game/ChipPicker';
 import { GameFrame } from '@/components/game/GameFrame';
 import { Tutorial, useTutorial } from '@/components/game/Tutorial';
@@ -18,39 +16,12 @@ import { useGame } from '@/lib/game';
 import { useReducedMotion } from '@/lib/reduced-motion';
 import { sfx } from '@/lib/sound';
 import { RouletteWheel, pocketAngle } from './RouletteWheel';
+import { OUTSIDE, RouletteBoard, RouletteHistory, totalOf, type Bets } from './RouletteBoard';
 
 const INFO = gameById('roulette')!;
-const keyOf = (label: string) => ROULETTE_BETS.find((b) => b.label === label)!.key;
-const OUTSIDE = {
-  columns: [1, 2, 3].map((c) => ({
-    key: keyOf(`Colonne ${c}`),
-    label: '2 à 1',
-    aria: `Colonne ${c}`,
-  })),
-  dozens: [1, 2, 3].map((d) => ({
-    key: keyOf(`Douzaine ${d}`),
-    label: `${12 * d - 11}-${12 * d}`,
-    aria: `Douzaine ${d}`,
-  })),
-  evens: [
-    { key: keyOf('Manque (1-18)'), label: '1-18', aria: 'Manque, 1 à 18' },
-    { key: keyOf('Pair'), label: 'Pair', aria: 'Pair' },
-    { key: keyOf('Rouge'), label: 'Rouge', aria: 'Rouge' },
-    { key: keyOf('Noir'), label: 'Noir', aria: 'Noir' },
-    { key: keyOf('Impair'), label: 'Impair', aria: 'Impair' },
-    { key: keyOf('Passe (19-36)'), label: '19-36', aria: 'Passe, 19 à 36' },
-  ],
-};
-const SPECIAL_KINDS = [
-  { size: 2, label: 'Cheval (2 numéros, 17 contre 1)' },
-  { size: 3, label: 'Transversale (3 numéros, 11 contre 1)' },
-  { size: 4, label: 'Carré (4 numéros, 8 contre 1)' },
-  { size: 6, label: 'Sixain (6 numéros, 5 contre 1)' },
-];
 const SPIN_MS = 3_200;
 
-type Bets = Record<string, number>;
-const total = (b: Bets) => Object.values(b).reduce((s, v) => s + v, 0);
+const total = totalOf;
 
 export function RouletteGame() {
   const g = useGame<RouletteBet, RouletteOutcome>('roulette');
@@ -67,8 +38,6 @@ export function RouletteGame() {
   const [history, setHistory] = useState<number[]>([]);
   const [spins, setSpins] = useState(0);
   const [fair, setFair] = useState<FairRef | null>(null);
-  const [kind, setKind] = useState(2);
-  const [special, setSpecial] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const wheelBox = useRef<HTMLDivElement>(null);
 
@@ -80,7 +49,6 @@ export function RouletteGame() {
     sfx.chip();
     setBets((b) => ({ ...b, [key]: (b[key] ?? 0) + chip }));
   };
-  const specials = useMemo(() => ROULETTE_BETS.filter((b) => b.numbers.length === kind), [kind]);
 
   const launch = async () => {
     if (!stake || spinning) return;
@@ -120,31 +88,6 @@ export function RouletteGame() {
       reduced ? 50 : SPIN_MS,
     );
   };
-
-  const cell = (key: string, label: string, aria: string, cls: string) => (
-    <button
-      key={key}
-      type="button"
-      onClick={() => add(key)}
-      disabled={spinning}
-      aria-label={`${aria}${bets[key] ? `, mise ${formatChips(bets[key])}` : ''}`}
-      className={`relative min-h-10 rounded-md border-2 border-ink font-display text-sm font-bold ${cls} ${
-        result && ROULETTE_BETS.find((b) => b.key === key)?.numbers.includes(result.pocket)
-          ? 'ring-4 ring-banana'
-          : ''
-      }`}
-    >
-      {label}
-      {bets[key] ? (
-        <span
-          className={`absolute -right-1.5 -top-1.5 z-10 grid h-6 min-w-6 place-items-center rounded-full border-2 border-dashed border-ink bg-banana px-1 text-[10px] text-ink`}
-          aria-hidden
-        >
-          {bets[key] >= 1000 ? `${Math.round(bets[key] / 100) / 10}k` : bets[key]}
-        </span>
-      ) : null}
-    </button>
-  );
 
   const tutorialSteps = [
     {
@@ -199,113 +142,18 @@ export function RouletteGame() {
               </p>
             )}
           </div>
-          {history.length > 0 && (
-            <div>
-              <h2 className="mb-1 text-sm font-bold">Derniers numéros</h2>
-              <ol className="flex flex-wrap gap-1" aria-label="Derniers numéros sortis">
-                {history.map((n, i) => (
-                  <li
-                    key={i}
-                    className={`grid h-8 w-8 place-items-center rounded-full border-2 border-ink text-xs font-bold text-white ${
-                      n === 0 ? 'bg-felt-dark' : RED_NUMBERS.has(n) ? 'bg-[#C0392B]' : 'bg-ink'
-                    }`}
-                  >
-                    {n}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
+          <RouletteHistory history={history} />
         </div>
 
         <div className="flex flex-col gap-3">
           <ChipPicker value={chip} onChange={setChip} max={INFO.maxBet!} />
-          <div className="felt grid grid-cols-3 gap-1 p-2" role="group" aria-label="Tapis">
-            {cell(keyOf('Plein 0'), '0', 'Plein 0', 'col-span-3 bg-felt-dark text-white')}
-            {Array.from({ length: 36 }, (_, i) => i + 1).map((n) =>
-              cell(
-                String(n),
-                String(n),
-                `Plein ${n} ${RED_NUMBERS.has(n) ? 'rouge' : 'noir'}`,
-                RED_NUMBERS.has(n) ? 'bg-[#C0392B] text-white' : 'bg-ink text-white',
-              ),
-            )}
-            {OUTSIDE.columns.map((c) => cell(c.key, c.label, c.aria, 'bg-felt-dark text-white'))}
-            {OUTSIDE.dozens.map((c) => cell(c.key, c.label, c.aria, 'bg-felt-dark text-white'))}
-            {OUTSIDE.evens.map((c) =>
-              cell(
-                c.key,
-                c.label,
-                c.aria,
-                c.label === 'Rouge'
-                  ? 'bg-[#C0392B] text-white'
-                  : c.label === 'Noir'
-                    ? 'bg-ink text-white'
-                    : 'bg-felt-dark text-white',
-              ),
-            )}
-          </div>
-
-          <details className="card-sm bg-white p-3">
-            <summary className="cursor-pointer font-display font-bold">Mises spéciales</summary>
-            <div className="mt-2 flex flex-col gap-2">
-              <label htmlFor="rs-kind" className="text-sm font-medium">
-                Type
-              </label>
-              <select
-                id="rs-kind"
-                className="field"
-                value={kind}
-                onChange={(e) => {
-                  setKind(Number(e.target.value));
-                  setSpecial('');
-                }}
-              >
-                {SPECIAL_KINDS.map((k) => (
-                  <option key={k.size} value={k.size}>
-                    {k.label}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor="rs-nums" className="text-sm font-medium">
-                Numéros
-              </label>
-              <select
-                id="rs-nums"
-                className="field"
-                value={special}
-                onChange={(e) => setSpecial(e.target.value)}
-              >
-                <option value="">Choisir…</option>
-                {specials.map((b) => (
-                  <option key={b.key} value={b.key}>
-                    {b.numbers
-                      .slice()
-                      .sort((a, z) => a - z)
-                      .join(' · ')}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn"
-                disabled={!special || spinning}
-                onClick={() => special && add(special)}
-              >
-                Poser {formatChips(chip)}
-              </button>
-              <ul className="text-sm">
-                {Object.entries(bets)
-                  .filter(([k]) => k.includes('-') && k.split('-').length <= 6)
-                  .map(([k, v]) => (
-                    <li key={k}>
-                      {ROULETTE_BETS.find((b) => b.key === k)?.label} : {formatChips(v)}
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          </details>
-
+          <RouletteBoard
+            bets={bets}
+            chip={chip}
+            disabled={spinning}
+            pocket={spinning ? null : (result?.pocket ?? null)}
+            onAdd={add}
+          />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

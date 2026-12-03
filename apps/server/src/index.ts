@@ -25,6 +25,17 @@ async function main(): Promise<void> {
   if (recovered.settled || recovered.refunded)
     app.log.warn({ recovered }, 'manches reprises au démarrage');
 
+  // ---- Roulette en direct : la table tourne en permanence (horloge à 250 ms) ----
+  await services.roulette.start();
+  const tableClock = setInterval(() => {
+    services.roulette.tick().catch((err: unknown) => app.log.warn({ err }, 'roulette en direct'));
+  }, 250);
+  tableClock.unref();
+  app.addHook('onClose', (_app, done) => {
+    clearInterval(tableClock);
+    done();
+  });
+
   // ---- Tâches de fond (non bloquantes, sans chevauchement) ----
   const every = (ms: number, name: string, fn: () => Promise<unknown>) => {
     let running = false;

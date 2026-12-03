@@ -1,4 +1,4 @@
-import type { ServerEnv } from '@casino/shared';
+import { ROULETTE_LIVE, type ServerEnv } from '@casino/shared';
 import type { Db } from './db/pool';
 import { FairService } from './fair/service';
 import { GameEngine } from './games/engine';
@@ -12,6 +12,8 @@ import { slotGames } from './games/slots';
 import { videoPoker } from './games/video-poker';
 import { crash } from './games/crash';
 import { mines } from './games/mines';
+import { ChatService } from './live/chat';
+import { LiveRoulette } from './live/roulette';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
 import { WalletService } from './wallet/service';
@@ -23,6 +25,8 @@ export interface Services {
   wallet: WalletService;
   fair: FairService;
   games: GameEngine;
+  chat: ChatService;
+  roulette: LiveRoulette;
 }
 
 export function createServices(env: ServerEnv, db: Db): Services {
@@ -73,5 +77,9 @@ export function createServices(env: ServerEnv, db: Db): Services {
   games.registerStep(crash);
   games.registerStep(mines);
   privacy.register({ export: (_q, userId) => games.exportFor(userId) });
-  return { users, privacy, wallet, fair, games };
+  const chat = new ChatService(db, users, new Set([ROULETTE_LIVE]));
+  // Messages du salon : exportés, purgés après 30 jours, supprimés avec le compte (cascade).
+  privacy.register({ export: (_q, userId) => chat.exportFor(userId), purge: () => chat.purge() });
+  const liveRoulette = new LiveRoulette(db, users, wallet, fair, games);
+  return { users, privacy, wallet, fair, games, chat, roulette: liveRoulette };
 }

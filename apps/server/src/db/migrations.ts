@@ -268,6 +268,25 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: '007_live_chat',
+    sql: `
+      -- ===== Salon des tables en direct (conservé 30 jours, supprimé avec le compte) =====
+      CREATE TABLE chat_messages (
+        id          bigserial PRIMARY KEY,
+        room        text NOT NULL,
+        user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        text        text NOT NULL,
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX chat_messages_room_idx ON chat_messages (room, id DESC);
+      CREATE INDEX chat_messages_user_idx ON chat_messages (user_id);
+      CREATE INDEX chat_messages_created_idx ON chat_messages (created_at);
+      -- Manche de table partagée annulée (arrêt du serveur avant le tirage, mises remboursées) : graine publiée,
+      -- mais aucun tirage n'a eu lieu.
+      ALTER TABLE fair_commits ADD COLUMN voided boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */
