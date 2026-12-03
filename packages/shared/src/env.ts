@@ -51,6 +51,8 @@ export const serverEnvSchema = z.object({
   PROFILES_URL: optionalString.pipe(url(['http', 'https']).optional()),
   /** Fichier où ajouter chaque partie terminée (JSONL, lu par la sonde des classements de games.glsc.fr). */
   RESULTS_FILE: optionalString,
+  /** Comptes invités créés par heure et par adresse IP (anti-abus du bonus de bienvenue). */
+  GUEST_SIGNUPS_PER_HOUR: z.coerce.number().int().min(1).max(100_000).default(10),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

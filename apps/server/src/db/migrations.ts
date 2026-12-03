@@ -229,6 +229,32 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    id: '005_games',
+    sql: `
+      -- ===== Parties jouées (classements, statistiques) =====
+      -- Une ligne par manche réglée de jeu contre la maison ; jamais pour l'entraînement.
+      CREATE TABLE plays (
+        id          bigserial PRIMARY KEY,
+        user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        round_id    bigint NOT NULL UNIQUE REFERENCES rounds(id),
+        game        text NOT NULL,
+        stake       bigint NOT NULL CHECK (stake > 0),
+        payout      bigint NOT NULL CHECK (payout >= 0),
+        created_at  timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX plays_game_time_idx ON plays (game, created_at);
+      CREATE INDEX plays_user_time_idx ON plays (user_id, created_at);
+
+      -- ===== Entraînement : 5 parties gratuites par jeu, à vie =====
+      CREATE TABLE training_counts (
+        user_id  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        game     text NOT NULL,
+        used     integer NOT NULL CHECK (used BETWEEN 1 AND 5),
+        PRIMARY KEY (user_id, game)
+      );
+    `,
+  },
 ];
 
 /** Verrou consultatif : deux processus qui démarrent en même temps n'appliquent pas deux fois une migration. */

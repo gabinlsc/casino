@@ -47,3 +47,11 @@ describe('vérification d’une partie', () => {
     expect(new Set(VERIFIERS.map((v) => v.id)).size).toBe(VERIFIERS.length);
   });
 });
+
+describe('vérificateurs des jeux', () => {
+  it('roulette : la case affichée est celle du serveur', () => {
+    const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 3, game: 'roulette' });
+    const n = fairDraws(SEED, 'c', 3).int(37);
+    expect(r.lines[0]!.value.startsWith(`${n} (`)).toBe(true);
+  });
+});

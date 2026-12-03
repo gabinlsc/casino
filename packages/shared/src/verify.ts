@@ -1,4 +1,5 @@
 import { type Draws, fairBlock, fairDraws, hashSeed, newDeck, roundClientSeed } from './fair';
+import { pocketColor, spinRoulette } from './games/roulette';
 
 /**
  * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
@@ -26,6 +27,14 @@ export const VERIFIERS: Verifier[] = [
     run: (d) => [
       { label: '8 premiers entiers', value: Array.from({ length: 8 }, () => d.u32()).join(' ') },
     ],
+  },
+  {
+    id: 'roulette',
+    label: 'Roulette européenne',
+    run: (d) => {
+      const n = spinRoulette(d);
+      return [{ label: 'Case tirée', value: `${n} (${pocketColor(n)})` }];
+    },
   },
   {
     id: 'cartes',

@@ -1,6 +1,8 @@
 import type { ServerEnv } from '@casino/shared';
 import type { Db } from './db/pool';
 import { FairService } from './fair/service';
+import { GameEngine } from './games/engine';
+import { roulette } from './games/roulette';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
 import { WalletService } from './wallet/service';
@@ -11,6 +13,7 @@ export interface Services {
   privacy: PrivacyService;
   wallet: WalletService;
   fair: FairService;
+  games: GameEngine;
 }
 
 export function createServices(env: ServerEnv, db: Db): Services {
@@ -49,5 +52,8 @@ export function createServices(env: ServerEnv, db: Db): Services {
   const fair = new FairService(db, env.SESSION_SECRET);
   // Les graines suivent le compte (suppression en cascade) ; l'export montre les graines révélées.
   privacy.register({ export: (_q, userId) => fair.exportFor(userId) });
-  return { users, privacy, wallet, fair };
+  const games = new GameEngine(db, users, wallet, fair);
+  games.register(roulette);
+  privacy.register({ export: (_q, userId) => games.exportFor(userId) });
+  return { users, privacy, wallet, fair, games };
 }

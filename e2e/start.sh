@@ -12,6 +12,8 @@ export DATABASE_URL="$E2E_DATABASE_URL" REDIS_URL="$E2E_REDIS_URL"
 export SESSION_SECRET=e2e-secret-e2e-secret-e2e-secret-e2e PUBLIC_URL=http://localhost:8080
 # Profils glsc.fr simulés (service factice lancé par e2e/profiles-stub.mjs) : connexion automatique testée de bout en bout.
 export PROFILES_URL=http://127.0.0.1:3399
+# Chaque test entre en invité depuis la même adresse : pas de limite de création de comptes ici.
+export GUEST_SIGNUPS_PER_HOUR=100000
 
 psql "$DATABASE_URL" -qc 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' >/dev/null
 redis-cli -u "$REDIS_URL" FLUSHDB >/dev/null

@@ -11,6 +11,7 @@ import { registerSession } from './plugins/session';
 import { registerAccountRoutes } from './routes/account';
 import { registerWalletRoutes } from './routes/wallet';
 import { registerFairRoutes } from './routes/fair';
+import { registerGameRoutes } from './routes/games';
 import { createServices, type Services } from './services';
 
 declare module 'fastify' {
@@ -59,6 +60,11 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
     ...(deps.redis ? { redis: deps.redis, nameSpace: 'rl:' } : {}),
     // Redis tombé : on laisse passer plutôt que de refuser tout le trafic.
     skipOnError: true,
+    errorResponseBuilder: (_req, ctx) => {
+      const s = Math.max(1, Math.ceil(ctx.ttl / 1000));
+      const wait = s < 60 ? `${s} s` : `${Math.ceil(s / 60)} min`;
+      return new AppError(429, `trop de requêtes : réessaie dans ${wait}`, 'rate_limited');
+    },
   });
 
   const services = deps.services ?? createServices(env, deps.db);
@@ -126,6 +132,7 @@ export async function buildApp(env: ServerEnv, deps: AppDeps): Promise<FastifyIn
       });
       registerWalletRoutes(api, services.wallet);
       registerFairRoutes(api, services.fair);
+      registerGameRoutes(api, services.games);
       done();
     },
     { prefix: '/api' },

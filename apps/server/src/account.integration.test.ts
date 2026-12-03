@@ -214,13 +214,16 @@ describe.skipIf(!TEST_DB)(
 
     it('limite de débit : 10 créations d’invité par heure et par adresse', async () => {
       const ip = '198.51.100.77';
-      const codes: number[] = [];
+      const res = [];
       for (let i = 0; i < 11; i++)
-        codes.push(
-          (await new TestClient(app, ip).post('/api/auth/guest', { adult: true })).statusCode,
-        );
-      expect(codes.slice(0, 10).every((c) => c === 201)).toBe(true);
-      expect(codes[10]).toBe(429);
+        res.push(await new TestClient(app, ip).post('/api/auth/guest', { adult: true }));
+      expect(res.slice(0, 10).every((r) => r.statusCode === 201)).toBe(true);
+      expect(res[10]!.statusCode).toBe(429);
+      // Message lisible, en français.
+      expect(res[10]!.json()).toEqual({
+        error: 'trop de requêtes : réessaie dans 60 min',
+        code: 'rate_limited',
+      });
     });
   },
 );
