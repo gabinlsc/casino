@@ -15,6 +15,9 @@ import {
   type RouletteOutcome,
   type SlotOutcome,
   type BacOutcome,
+  diceBetSchema,
+  playDice,
+  type DiceOutcome,
 } from '@casino/shared';
 import { buildApp } from './app';
 import { auditLedger } from './wallet/audit';
@@ -220,6 +223,45 @@ describe.skipIf(!TEST_DB)('moteur de jeu : roulette', () => {
     }
     const odd = await c.post('/api/games/baccarat/play', { requestId: rid(), bet: { banker: 30 } });
     expect(odd.statusCode).toBe(400);
+    expect((await auditLedger(pool)).ok).toBe(true);
+  });
+
+  it('dés : gain recalculable, bornes de la chance, mise maximale', async () => {
+    const { c } = await client();
+    const bet = { amount: 100, chance: 4_000, over: true };
+    let balance = STARTING_CHIPS;
+    const results: PlayResponse<DiceOutcome>[] = [];
+    for (let i = 0; i < 20; i++) {
+      const r = (await c.post('/api/games/dice/play', { requestId: rid(), bet })).json<
+        PlayResponse<DiceOutcome>
+      >();
+      expect(r.stake).toBe(100);
+      expect(r.payout).toBe(r.outcome.win ? 247 : 0);
+      expect(r.outcome.win).toBe(r.outcome.roll >= 6_000);
+      balance += r.payout - 100;
+      expect(r.balance).toBe(balance);
+      results.push(r);
+    }
+    const revealed = (await c.post('/api/fair/rotate')).json<FairState>().revealed[0]!;
+    for (const r of results)
+      expect(
+        playDice(
+          diceBetSchema.parse(bet),
+          fairDraws(revealed.serverSeed, revealed.clientSeed, r.fair!.nonce),
+        ).outcome,
+      ).toEqual(r.outcome);
+    for (const chance of [99, 9_801, 50.5]) {
+      const bad = await c.post('/api/games/dice/play', {
+        requestId: rid(),
+        bet: { amount: 10, chance },
+      });
+      expect(bad.statusCode).toBe(400);
+    }
+    const max = await c.post('/api/games/dice/play', {
+      requestId: rid(),
+      bet: { amount: 10_001, chance: 5_000 },
+    });
+    expect(max.json()).toMatchObject({ code: 'max_bet' });
     expect((await auditLedger(pool)).ok).toBe(true);
   });
 });

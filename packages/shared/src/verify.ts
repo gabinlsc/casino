@@ -12,6 +12,7 @@ import { SLOT_MACHINES, playSlots } from './games/slots';
 import { BJ_DECKS } from './games/blackjack';
 import { BAC_DECKS, bacPlayCards } from './games/baccarat';
 import { gameById } from './games/catalog';
+import { DICE_SIDES } from './games/dice';
 
 /**
  * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
@@ -101,6 +102,14 @@ export const VERIFIERS: Verifier[] = [
         { label: 'Banque', value: `${o.banker.join(' ')} → ${o.bankerTotal}` },
         { label: 'Résultat', value: winner },
       ];
+    },
+  },
+  {
+    id: 'dice',
+    label: 'Dés (0,00 à 99,99)',
+    run: (d) => {
+      const roll = d.int(DICE_SIDES);
+      return [{ label: 'Tirage', value: (roll / 100).toFixed(2).replace('.', ',') }];
     },
   },
   {
