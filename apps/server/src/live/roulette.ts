@@ -1,4 +1,3 @@
-import type pg from 'pg';
 import {
   ROULETTE_LIVE,
   ROULETTE_LIVE_BET_MS,
@@ -19,6 +18,7 @@ import {
 import type { Db } from '../db/pool';
 import type { Commit, FairService } from '../fair/service';
 import { recordPlay, type GameEngine } from '../games/engine';
+import { playerBalances, voidPending } from './balances';
 import { AppError } from '../http-error';
 import { inTx, type UserService } from '../users/service';
 import type { WalletService } from '../wallet/service';
@@ -88,14 +88,7 @@ export class LiveRoulette {
       : null;
     // Manches interrompues (arrêt avant le tirage) : leurs mises ont été remboursées au démarrage ; leur graine est
     // publiée, mais leur numéro n'entre pas dans l'historique (la bille n'a pas été lancée).
-    const pending = await this.db.query<{ id: number }>(
-      `SELECT id FROM fair_commits WHERE game = $1 AND server_seed IS NULL`,
-      [ROULETTE_LIVE],
-    );
-    for (const { id } of pending.rows) {
-      await this.db.query('UPDATE fair_commits SET voided = true WHERE id = $1', [id]);
-      await this.fair.reveal(id);
-    }
+    await voidPending(this.db, (id) => this.fair.reveal(id), ROULETTE_LIVE);
     this.started = true;
     await this.open(this.clock());
   }
@@ -281,7 +274,7 @@ export class LiveRoulette {
         byUser.set(r.user_id, (byUser.get(r.user_id) ?? 0) + payout);
       }
       const seed = await this.fair.reveal(commit.id, tx);
-      return { n, seed, byUser, balances: await this.balances(tx, [...byUser.keys()]) };
+      return { n, seed, byUser, balances: await playerBalances(tx, [...byUser.keys()]) };
     });
     this.number = settled.n;
     this.history = [settled.n, ...this.history].slice(0, HISTORY);
@@ -301,16 +294,5 @@ export class LiveRoulette {
         payout: roulettePayout(bet, settled.n),
         training: true,
       });
-  }
-
-  private async balances(tx: pg.PoolClient, ids: string[]): Promise<Map<string, number>> {
-    const m = new Map<string, number>();
-    if (!ids.length) return m;
-    const { rows } = await tx.query<{ user_id: string; balance: string }>(
-      `SELECT user_id, balance FROM ledger_accounts WHERE kind = 'player' AND user_id = ANY($1::uuid[])`,
-      [ids],
-    );
-    for (const r of rows) m.set(r.user_id, Number(r.balance));
-    return m;
   }
 }

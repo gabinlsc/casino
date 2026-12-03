@@ -10,9 +10,9 @@ import type { Emit } from './roulette';
 
 /** Une table en direct telle que le hub la voit : un état public et les mises d'un joueur. */
 export interface LiveTable {
+  /** État public ; `userId` : celui qui regarde (le poker y ajoute ses cartes). */
   view(now?: number): unknown;
   mine(userId: string): Promise<unknown>;
-  emit: Emit;
 }
 
 type Ack = (res: unknown) => void;
@@ -37,7 +37,15 @@ const errorOf = (err: unknown) =>
  */
 export function attachLiveHub(
   app: FastifyInstance,
-  opts: { db: Db; publicUrl: string; chat: ChatService; tables: Record<string, LiveTable> },
+  opts: {
+    db: Db;
+    publicUrl: string;
+    chat: ChatService;
+    /** Tables connues : fixes (roulette, blackjack) ou créées à la volée (poker). */
+    tables: (id: string) => LiveTable | undefined;
+    /** Branche l'émission sur les tables (y compris celles créées plus tard). */
+    bindEmit: (emit: Emit) => void;
+  },
 ): LiveServer {
   const origin = new URL(opts.publicUrl).origin;
   const io: LiveServer = new Server(app.server, {
@@ -54,7 +62,7 @@ export function attachLiveHub(
   const emit: Emit = (room, event, payload) => {
     io.to(room).emit(event, payload);
   };
-  for (const t of Object.values(opts.tables)) t.emit = emit;
+  opts.bindEmit(emit);
 
   io.use((socket, next) => {
     const token = parseCookie(socket.handshake.headers.cookie ?? '')[SESSION_COOKIE];
@@ -70,7 +78,7 @@ export function attachLiveHub(
   });
 
   const tableOf = (raw: unknown): string | null =>
-    typeof raw === 'string' && Object.hasOwn(opts.tables, raw) ? raw : null;
+    typeof raw === 'string' && raw.length <= 40 && opts.tables(raw) ? raw : null;
 
   io.on(
     'connection',
@@ -81,7 +89,7 @@ export function attachLiveHub(
         const id = tableOf(raw);
         if (!id) return ack?.({ error: 'table inconnue', code: 'no_table' });
         await socket.join(`table:${id}`);
-        const table = opts.tables[id]!;
+        const table = opts.tables(id)!;
         try {
           const [mine, chat] = await Promise.all([
             userId ? table.mine(userId) : null,

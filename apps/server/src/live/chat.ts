@@ -21,7 +21,7 @@ export class ChatService {
   constructor(
     private readonly db: Db,
     private readonly users: UserService,
-    private readonly rooms: ReadonlySet<string>,
+    private readonly rooms: (room: string) => boolean,
   ) {}
 
   async history(room: string): Promise<ChatMessage[]> {
@@ -37,7 +37,7 @@ export class ChatService {
   }
 
   async send(userId: string, room: string, raw: string, now = Date.now()): Promise<ChatMessage> {
-    if (!this.rooms.has(room)) throw new AppError(404, 'salon inconnu', 'no_room');
+    if (!this.rooms(room)) throw new AppError(404, 'salon inconnu', 'no_room');
     const user = await this.users.get(userId);
     if (!user) throw new AppError(401, 'connexion requise', 'unauthorized');
     if (user.kind !== 'profile')

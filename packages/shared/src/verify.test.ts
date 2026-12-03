@@ -1,6 +1,6 @@
 import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { fairDraws, newDeck, roundDraws } from './fair';
+import { fairDraws, newDeck, roundDraws, shuffledShoe } from './fair';
 import { OCEAN, playSlots } from './games/slots';
 import { bjDeal } from './games/blackjack';
 import { vpDeal } from './games/video-poker';
@@ -62,6 +62,26 @@ describe('vérificateurs des jeux', () => {
     const r = verify({ serverSeed: SEED, clientSeed: 'c', nonce: 3, game: 'roulette' });
     const n = fairDraws(SEED, 'c', 3).int(37);
     expect(r.lines[0]!.value.startsWith(`${n} (`)).toBe(true);
+  });
+
+  it('tables en direct : roulette et blackjack recalculés à partir du numéro de manche', () => {
+    const rl = verify({
+      serverSeed: SEED,
+      game: 'roulette-live',
+      ...sharedRoundInputs('roulette-live', 9),
+    });
+    expect(rl.lines[0]!.value.startsWith(`${roundDraws(SEED, 'roulette-live', 9).int(37)} (`)).toBe(
+      true,
+    );
+    const bj = verify({
+      serverSeed: SEED,
+      game: 'blackjack-live',
+      ...sharedRoundInputs('blackjack-live', 4),
+    });
+    expect(bj.lines[0]!.value.split(' ')).toEqual(
+      shuffledShoe(roundDraws(SEED, 'blackjack-live', 4), 6).slice(0, 60),
+    );
+    expect(VERIFIERS.find((v) => v.id === 'blackjack-live')?.shared).toBe(true);
   });
 
   it('machines à sous : arrêts, grille et gain identiques au serveur, tours gratuits compris', () => {

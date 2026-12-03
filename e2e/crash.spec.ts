@@ -30,12 +30,19 @@ test('crash : encaisser à la main, solde exact', async ({ page }) => {
   await page.getByRole('spinbutton', { name: 'Mise' }).fill('100');
   let expected = 5_000;
   const result = page.getByTestId('crash-result');
+  const crashes = page.getByRole('list', { name: 'Derniers crashs' }).getByRole('listitem');
   for (let i = 0; i < 3; i++) {
+    // Fin de la partie = un crash de plus dans l'historique (le résultat précédent reste affiché jusque-là).
+    const ended = i;
     await page.getByRole('button', { name: 'Miser · 100' }).click();
     const cash = page.getByRole('button', { name: /^Encaisser/ });
     // Encaisser dès que possible ; si la courbe s'écrase avant (≈ 1 fois sur 100 à ×1,01), la partie est perdue.
-    await cash.click({ timeout: 3_000 }).catch(() => undefined);
-    await expect(result).toHaveText(/Encaissé|Perdu/, { timeout: 5_000 });
+    // Machine chargée : le premier clic peut manquer le bouton, on réessaie jusqu'au résultat.
+    await expect(async () => {
+      if (await cash.isVisible()) await cash.click({ timeout: 1_000 }).catch(() => undefined);
+      await expect(crashes).toHaveCount(ended + 1, { timeout: 1_000 });
+      await expect(result).toHaveText(/Encaissé|Perdu/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
     const t = (await result.textContent())!;
     if (t.startsWith('Encaissé')) {
       const m = num(t.split(':')[0]!);
