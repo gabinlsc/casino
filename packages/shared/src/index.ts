@@ -16,3 +16,4 @@ export * from './games/video-poker';
 export * from './games/baccarat';
 export * from './games/dice';
 export * from './games/wheel';
+export * from './games/plinko';

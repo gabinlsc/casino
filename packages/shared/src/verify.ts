@@ -14,6 +14,7 @@ import { BAC_DECKS, bacPlayCards } from './games/baccarat';
 import { gameById } from './games/catalog';
 import { DICE_SIDES } from './games/dice';
 import { WHEELS, WHEEL_RISKS, WHEEL_RISK_NAMES } from './games/wheel';
+import { PLINKO_MAX_ROWS } from './games/plinko';
 
 /**
  * Vérificateurs de la page « Vérifier une partie » : à partir des graines et du nonce, chaque jeu recalcule son
@@ -132,6 +133,26 @@ export const VERIFIERS: Verifier[] = [
           value: `case ${i} → ×${(w[i]! / 10).toLocaleString('fr-FR')}`,
         };
       });
+    },
+  },
+  {
+    id: 'plinko',
+    label: 'Plinko',
+    run: (d) => {
+      // Une direction par rangée ; avec moins de 16 rangées, seules les premières servent.
+      const path = Array.from({ length: PLINKO_MAX_ROWS }, () => d.int(2));
+      return [
+        {
+          label: 'Directions (G gauche, D droite)',
+          value: path.map((b) => (b ? 'D' : 'G')).join(' '),
+        },
+        {
+          label: 'Case d’arrivée selon le nombre de rangées',
+          value: [8, 10, 12, 14, 16]
+            .map((n) => `${n} : ${path.slice(0, n).reduce((a, b) => a + b, 0)}`)
+            .join(' · '),
+        },
+      ];
     },
   },
   {
