@@ -5,6 +5,7 @@ import { GameEngine } from './games/engine';
 import { blackjack } from './games/blackjack';
 import { roulette } from './games/roulette';
 import { slotGames } from './games/slots';
+import { videoPoker } from './games/video-poker';
 import { PrivacyService } from './users/privacy';
 import { UserService } from './users/service';
 import { WalletService } from './wallet/service';
@@ -58,6 +59,7 @@ export function createServices(env: ServerEnv, db: Db): Services {
   games.register(roulette);
   for (const g of slotGames) games.register(g);
   games.registerStep(blackjack);
+  games.registerStep(videoPoker);
   privacy.register({ export: (_q, userId) => games.exportFor(userId) });
   return { users, privacy, wallet, fair, games };
 }

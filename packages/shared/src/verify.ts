@@ -79,6 +79,17 @@ export const VERIFIERS: Verifier[] = [
     },
   },
   {
+    id: 'video-poker',
+    label: 'Vidéo poker (52 cartes)',
+    run: (d) => {
+      const deck = d.shuffle(newDeck());
+      return [
+        { label: 'Main servie', value: deck.slice(0, 5).join(' ') },
+        { label: 'Cartes de remplacement, dans l’ordre', value: deck.slice(5, 10).join(' ') },
+      ];
+    },
+  },
+  {
     id: 'cartes',
     label: 'Jeu de 52 cartes mélangé',
     run: (d) => [{ label: 'Ordre des cartes', value: d.shuffle(CARD_ORDER).join(' ') }],

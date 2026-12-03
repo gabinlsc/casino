@@ -12,3 +12,4 @@ export * from './games/roulette';
 export * from './games/play';
 export * from './games/slots';
 export * from './games/blackjack';
+export * from './games/video-poker';
