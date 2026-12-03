@@ -54,12 +54,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Valider les fichiers compose
+      - name: Valider les fichiers compose, deploy.sh et les gabarits nginx
         run: |
           cp .env.example .env
+          bash -n deploy.sh
           docker compose config -q
           docker compose -f docker-compose.yml -f docker-compose.nginx.yml config -q
           docker compose -f docker-compose.yml -f docker-compose.nginx.yml -f docker-compose.glsc.yml config -q
+          sudo apt-get update -qq && sudo apt-get install -y -qq nginx shellcheck
+          sudo bash infra/nginx/check.sh
+          shellcheck deploy.sh infra/backup/*.sh infra/nginx/check.sh e2e/start.sh
       - name: Build des images
         run: docker compose build server web
 
