@@ -97,6 +97,8 @@ export function useStepGame<B, V>(gameId: string) {
     setRoundState(r);
   }, []);
   const [busy, setBusy] = useState(false);
+  /** Numéro de la manche affichée : une réponse arrivée pour une manche précédente est ignorée. */
+  const generation = useRef(0);
   const userId = me?.user?.id;
 
   useEffect(() => {
@@ -123,8 +125,10 @@ export function useStepGame<B, V>(gameId: string) {
       body: object,
       prevStake: number,
       background = false,
+      fresh = false,
     ): Promise<StepResponse<V> | null> => {
       if (!background) setBusy(true);
+      const gen = fresh ? ++generation.current : generation.current;
       try {
         let res: StepResponse<V>;
         try {
@@ -134,6 +138,14 @@ export function useStepGame<B, V>(gameId: string) {
             res = await post<StepResponse<V>>(path, body);
           else throw e;
         }
+        // Réponse en retard (attente en arrière-plan) : une nouvelle manche a commencé, ou celle-ci est déjà
+        // finie à l'écran. Elle ne doit ni la remplacer ni toucher au solde affiché.
+        const cur = roundRef.current;
+        if (
+          gen !== generation.current ||
+          (!fresh && cur?.done && !res.done && cur.roundId === res.roundId)
+        )
+          return null;
         if (training && !res.replayed) {
           if (res.trainingLeft !== undefined) setTrainingLeft(res.trainingLeft);
           setFakeBalance((b) => b - (res.stake - prevStake) + (res.done ? res.payout! : 0));
@@ -158,6 +170,8 @@ export function useStepGame<B, V>(gameId: string) {
         `/games/${gameId}/play`,
         { requestId: newRequestId(), bet, ...(training ? { training: true } : {}) },
         0,
+        false,
+        true,
       ),
     [send, gameId, training],
   );
@@ -185,7 +199,10 @@ export function useStepGame<B, V>(gameId: string) {
     me,
     round,
     /** Efface la manche terminée affichée (nouvelle donne). */
-    clear: () => setRound(null),
+    clear: () => {
+      generation.current++;
+      setRound(null);
+    },
     start,
     act,
     busy,
@@ -196,6 +213,7 @@ export function useStepGame<B, V>(gameId: string) {
     setTraining: (t: boolean) => {
       if (round && !round.done) return;
       if (t) setFakeBalance(TRAINING_BALANCE);
+      generation.current++;
       setRound(null);
       setTraining(t);
     },

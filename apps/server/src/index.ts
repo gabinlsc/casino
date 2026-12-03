@@ -25,10 +25,12 @@ async function main(): Promise<void> {
   if (recovered.settled || recovered.refunded)
     app.log.warn({ recovered }, 'manches reprises au démarrage');
 
-  // ---- Roulette en direct : la table tourne en permanence (horloge à 250 ms) ----
+  // ---- Tables en direct : elles tournent en permanence (horloge à 250 ms) ----
   await services.roulette.start();
+  await services.blackjack.start();
   const tableClock = setInterval(() => {
     services.roulette.tick().catch((err: unknown) => app.log.warn({ err }, 'roulette en direct'));
+    services.blackjack.tick().catch((err: unknown) => app.log.warn({ err }, 'blackjack en direct'));
   }, 250);
   tableClock.unref();
   app.addHook('onClose', (_app, done) => {

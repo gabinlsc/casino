@@ -137,22 +137,27 @@ function afterInsurance(s: BjState): void {
   }
 }
 
-/** Actions possibles maintenant. */
-export function bjLegal(s: BjState): BjAction[] {
-  if (s.phase === 'done') return [];
-  if (s.phase === 'insurance') return ['insure', 'no-insure'];
-  const h = s.hands[s.active]!;
+/** Décisions possibles sur la main `active` d'un ensemble de mains (joueur seul ou place d'une table). */
+export function bjHandActions(hands: readonly BjHand[], active: number): BjAction[] {
+  const h = hands[active]!;
   const acts: BjAction[] = ['hit', 'stand'];
   if (h.cards.length === 2) {
     acts.push('double');
     if (
       cardValue(h.cards[0]!) === cardValue(h.cards[1]!) &&
-      s.hands.length < BJ_MAX_HANDS &&
+      hands.length < BJ_MAX_HANDS &&
       !h.splitAces
     )
       acts.push('split');
   }
   return acts;
+}
+
+/** Actions possibles maintenant. */
+export function bjLegal(s: BjState): BjAction[] {
+  if (s.phase === 'done') return [];
+  if (s.phase === 'insurance') return ['insure', 'no-insure'];
+  return bjHandActions(s.hands, s.active);
 }
 
 /** Mise supplémentaire qu'engage une action (doubler, séparer, assurance). */
@@ -173,10 +178,24 @@ export function bjAct(s: BjState, action: BjAction): void {
     afterInsurance(s);
     return;
   }
-  const h = s.hands[s.active]!;
+  bjHandAct(s.hands, s.active, action, () => draw(s));
+  advance(s);
+}
+
+/**
+ * Joue une décision (tirer, rester, doubler, séparer) sur la main `active` ; `next` sort la carte suivante du sabot.
+ * La décision doit être permise (voir bjHandActions).
+ */
+export function bjHandAct(
+  hands: BjHand[],
+  active: number,
+  action: BjAction,
+  next: () => Card,
+): void {
+  const h = hands[active]!;
   switch (action) {
     case 'hit':
-      h.cards.push(draw(s));
+      h.cards.push(next());
       if (handValue(h.cards).total >= 21) h.done = true;
       break;
     case 'stand':
@@ -185,7 +204,7 @@ export function bjAct(s: BjState, action: BjAction): void {
     case 'double':
       h.bet *= 2;
       h.doubled = true;
-      h.cards.push(draw(s));
+      h.cards.push(next());
       h.done = true;
       break;
     case 'split': {
@@ -201,14 +220,15 @@ export function bjAct(s: BjState, action: BjAction): void {
       h.cards = [h.cards[0]!];
       h.split = true;
       h.splitAces = aces;
-      s.hands.splice(s.active + 1, 0, second);
-      h.cards.push(draw(s));
-      second.cards.push(draw(s));
+      hands.splice(active + 1, 0, second);
+      h.cards.push(next());
+      second.cards.push(next());
       for (const x of [h, second]) if (aces || handValue(x.cards).total === 21) x.done = true;
       break;
     }
+    default:
+      throw new BjIllegal(`action impossible : ${action}`);
   }
-  advance(s);
 }
 
 function advance(s: BjState): void {
@@ -224,28 +244,32 @@ function finish(s: BjState): void {
   const live = s.hands.some((h) => handValue(h.cards).total <= 21);
   const playerBj = s.hands.length === 1 && isBlackjack(s.hands[0]!.cards);
   if (live && !dealerBj && !playerBj) while (handValue(s.dealer).total < 17) s.dealer.push(draw(s));
-  const d = handValue(s.dealer).total;
-  for (const h of s.hands) {
-    const v = handValue(h.cards).total;
-    const natural = !h.split && isBlackjack(h.cards);
-    let r: BjResult;
-    if (v > 21) r = 'bust';
-    else if (natural) r = dealerBj ? 'push' : 'blackjack';
-    else if (dealerBj) r = 'lose';
-    else if (d > 21 || v > d) r = 'win';
-    else if (v === d) r = 'push';
-    else r = 'lose';
-    h.result = r;
-    h.payout =
-      r === 'blackjack'
-        ? h.bet + (h.bet * 3) / 2
-        : r === 'win'
-          ? h.bet * 2
-          : r === 'push'
-            ? h.bet
-            : 0;
-  }
+  for (const h of s.hands) bjSettleHand(h, s.dealer);
   s.insurancePayout = s.insurance > 0 && dealerBj ? s.insurance * 3 : 0;
+}
+
+/** Règle une main contre la main finale de la banque (résultat et montant rendu, mise comprise). */
+export function bjSettleHand(h: BjHand, dealer: readonly Card[]): void {
+  const dealerBj = isBlackjack(dealer);
+  const d = handValue(dealer).total;
+  const v = handValue(h.cards).total;
+  const natural = !h.split && isBlackjack(h.cards);
+  let r: BjResult;
+  if (v > 21) r = 'bust';
+  else if (natural) r = dealerBj ? 'push' : 'blackjack';
+  else if (dealerBj) r = 'lose';
+  else if (d > 21 || v > d) r = 'win';
+  else if (v === d) r = 'push';
+  else r = 'lose';
+  h.result = r;
+  h.payout =
+    r === 'blackjack'
+      ? h.bet + (h.bet * 3) / 2
+      : r === 'win'
+        ? h.bet * 2
+        : r === 'push'
+          ? h.bet
+          : 0;
 }
 
 /** Total rendu au joueur (mises comprises) une fois la manche finie. */

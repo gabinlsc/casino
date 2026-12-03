@@ -525,7 +525,6 @@ export class GameEngine {
     });
   }
 
-  /** Consomme une partie d'entraînement ; renvoie le nombre utilisé. */
   /** Consomme une partie d'entraînement (409 si épuisées) ; renvoie le nombre utilisé. */
   async useTraining(tx: pg.PoolClient, userId: string, game: string): Promise<number> {
     const { rows } = await tx.query<{ used: number }>(

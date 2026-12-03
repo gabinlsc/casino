@@ -94,6 +94,25 @@ export const VERIFIERS: Verifier[] = [
     },
   },
   {
+    id: 'blackjack-live',
+    label: 'Blackjack en direct (manche partagée)',
+    shared: true,
+    run: (d) => {
+      const shoe = shuffledShoe(d, BJ_DECKS);
+      return [
+        {
+          label: 'Sabot, dans l’ordre',
+          value: shoe.slice(0, 60).join(' '),
+        },
+        {
+          label: 'Distribution',
+          value:
+            'une carte à chaque place occupée (de la 1re à la 5e), la carte visible de la banque, une 2e carte à chaque place, la carte cachée, puis les cartes demandées, place par place, et enfin celles de la banque',
+        },
+      ];
+    },
+  },
+  {
     id: 'video-poker',
     label: 'Vidéo poker (52 cartes)',
     run: (d) => {
