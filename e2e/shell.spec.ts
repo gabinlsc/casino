@@ -142,7 +142,7 @@ test('compte : pseudo, graines, export, suppression', async ({ page }) => {
     page.getByRole('link', { name: 'Télécharger mes données' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe('casino-mes-donnees.json');
-  const data = JSON.parse(readFileSync((await download.path())!, 'utf8')) as {
+  const data = JSON.parse(readFileSync(await download.path(), 'utf8')) as {
     user: { display_name: string };
     fairSeeds: unknown[];
   };
@@ -167,7 +167,9 @@ test('profil glsc.fr : reconnu automatiquement, majorité à confirmer', async (
   context,
 }) => {
   const problems = watchPage(page);
-  const pid = [...Array(16)].map(() => Math.floor(Math.random() * 16).toString(16)).join('');
+  const pid = Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join(
+    '',
+  );
   const name = `Prof${uniq()}`;
   await context.addCookies([
     { name: 'glsc_sid', value: `e2e_${pid}_${name}`, domain: 'localhost', path: '/' },
