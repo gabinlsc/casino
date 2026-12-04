@@ -20,6 +20,7 @@ const KIND_LABEL: Record<string, string> = {
   challenge: 'Défi du jour',
   achievement: 'Succès',
   season: 'Nouvelle saison (solde remis à 5 000)',
+  gift: 'Cadeau de la maison',
 };
 
 export function WalletPanel() {

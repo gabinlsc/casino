@@ -6,7 +6,7 @@
 #     | sudo DOMAIN=casino.glsc.fr ACME_EMAIL=toi@exemple.fr bash
 #
 # Mises à jour : relancer exactement la même commande (idempotent).
-# Autres commandes : ... | sudo bash -s -- status | logs | down
+# Autres commandes : ... | sudo bash -s -- status | logs | audit | down | grant "Nom" <jetons>
 #
 # Reverse proxy : si nginx occupe déjà les ports 80/443 (autres sites sur la machine), le script s'y INTÈGRE
 # (bloc `server` dédié + certificat Let's Encrypt, aucun autre site touché). Sinon, Caddy intégré gère HTTPS.
@@ -143,6 +143,19 @@ case "$CMD" in
   # Audit du grand livre (lecture seule) : chaque jeton créé, misé, gagné est-il bien compté ?
   audit) compose exec -T server node dist/audit.js </dev/null; exit 0 ;;
   down) compose down; exit 0 ;;
+  # Cadeau de la maison : ajoute des jetons (virtuels, sans valeur) à un profil glsc.fr, tracé au grand livre.
+  #   ... | sudo bash -s -- grant "Nom affiché" 10000
+  grant)
+    name="${2:-}" amount="${3:-}"
+    if [ -z "$name" ] || ! [[ "$amount" =~ ^[1-9][0-9]{0,7}$ ]]; then
+      die 'usage : grant "Nom affiché du profil" <jetons>'
+    fi
+    # shellcheck disable=SC2016 # variables développées dans le conteneur
+    compose exec -T -e GRANT_NAME="$name" -e GRANT_AMOUNT="$amount" postgres sh -c \
+      'psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v name="$GRANT_NAME" -v amount="$GRANT_AMOUNT" -f -' \
+      <"$INSTALL_DIR/infra/admin/grant.sql"
+    exit 0
+    ;;
   # Modifie la configuration puis redémarre le serveur :
   #   ... | sudo bash -s -- env BACKUP_REMOTE=utilisateur@machine:/chemin LOG_LEVEL=debug
   env)
@@ -157,7 +170,7 @@ case "$CMD" in
     exit 0
     ;;
   deploy) ;;
-  *) die "Commande inconnue : $CMD (deploy|status|logs|audit|down|env|backup|backups|restore)" ;;
+  *) die "Commande inconnue : $CMD (deploy|status|logs|audit|grant|down|env|backup|backups|restore)" ;;
 esac
 
 # ---------- 1. Paquets de base + Docker ----------
