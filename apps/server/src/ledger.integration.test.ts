@@ -1,3 +1,5 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type pg from 'pg';
 import type { FastifyInstance } from 'fastify';
@@ -497,4 +499,42 @@ describe.skipIf(!TEST_DB)('grand livre : invariants, concurrence, reprise après
       expect(closed[0]!.n).toBeGreaterThanOrEqual(2);
     });
   });
+
+  it.skipIf(spawnSync('psql', ['--version']).status !== 0)(
+    'cadeau de la maison (deploy.sh grant) : écriture bonus → joueur, noms piégés refusés, audit intact',
+    async () => {
+      const sql = fileURLToPath(new URL('../../../infra/admin/grant.sql', import.meta.url));
+      const grant = (name: string, amount: string) =>
+        spawnSync(
+          'psql',
+          ['-q', TEST_DB!, '-v', `name=${name}`, '-v', `amount=${amount}`, '-f', sql],
+          {
+            encoding: 'utf8',
+          },
+        );
+      const id = await newGuest();
+      await pool.query(
+        `UPDATE users SET kind = 'profile', glsc_pid = 'abcdefabcdef0001', display_name = 'Cadeau' WHERE id = $1`,
+        [id],
+      );
+      const before = await balance(id);
+      const ok = grant('Cadeau', '25000');
+      expect(ok.status, ok.stderr).toBe(0);
+      expect(ok.stderr).toMatch(/\+25000 jetons pour « Cadeau »/);
+      expect(await balance(id)).toBe(before + 25_000);
+      const h = await wallet.history(id);
+      expect(h[0]).toMatchObject({ kind: 'gift', amount: 25_000 });
+
+      expect(grant("x'; DROP TABLE users; --", '5').stderr).toMatch(/aucun profil/);
+      expect(grant('Cadeau', '0').stderr).toMatch(/montant invalide/);
+      expect(grant('Cadeau', '1; select 1').status).not.toBe(0);
+      expect(await balance(id)).toBe(before + 25_000);
+      expect(
+        execFileSync('psql', ['-Atc', 'SELECT count(*) > 0 FROM users', TEST_DB!])
+          .toString()
+          .trim(),
+      ).toBe('t');
+      await expectAuditOk();
+    },
+  );
 });

@@ -173,6 +173,19 @@ curl -fsSL https://raw.githubusercontent.com/gabinlsc/casino/main/deploy.sh \
   | bash -s -- restore /var/backups/casino/casino-AAAAMMJJ-HHMMSS.dump
 ```
 
+## Offrir des jetons (cadeau de la maison)
+
+Pour ajouter des jetons à un profil glsc.fr, indique son nom affiché exact, majuscules comprises :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gabinlsc/casino/main/deploy.sh | bash -s -- grant "Gabin" 10000
+```
+
+- Les jetons viennent du compte bonus, avec une vraie écriture au grand livre : l'audit reste cohérent.
+- Le joueur voit « Cadeau de la maison » dans son historique.
+- Le profil doit avoir ouvert le casino au moins une fois. Le maximum est de 10 000 000 jetons par commande.
+- Comme tout solde, ces jetons comptent au classement Fortune et repartent à 5 000 au changement de saison.
+
 ## Tout arrêter
 
 ```bash
