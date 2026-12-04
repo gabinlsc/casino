@@ -150,6 +150,8 @@ case "$CMD" in
     if [ -z "$name" ] || ! [[ "$amount" =~ ^[1-9][0-9]{0,7}$ ]]; then
       die 'usage : grant "Nom affiché du profil" <jetons>'
     fi
+    [ -f "$INSTALL_DIR/infra/admin/grant.sql" ] \
+      || die "Version installée trop ancienne pour cette commande : mets d'abord à jour (relance le déploiement), puis recommence."
     # shellcheck disable=SC2016 # variables développées dans le conteneur
     compose exec -T -e GRANT_NAME="$name" -e GRANT_AMOUNT="$amount" postgres sh -c \
       'psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v name="$GRANT_NAME" -v amount="$GRANT_AMOUNT" -f -' \
