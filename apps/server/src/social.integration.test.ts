@@ -382,12 +382,14 @@ describe.skipIf(!TEST_DB)('classements, défis, succès, saisons, résultats', (
     ]);
 
     // Suppression du compte : le joueur disparaît de ce qui n'est pas encore écrit.
+    // (Comparaison du fichier entier : un autre test peut avoir écrit une séance de mines, selon les défis du jour.)
+    const beforeDelete = await readFile(file, 'utf8');
     await play(a.id, 'mines', 100, 300, new Date(t0));
     await results.closeSessions(later);
     const del = await a.c.del('/api/me', { confirm: a.name });
     expect(del.statusCode, del.body).toBe(200);
     expect(await results.flush()).toBe(0);
-    expect(await readFile(file, 'utf8')).not.toContain('"mode":"mines"');
+    expect(await readFile(file, 'utf8')).toBe(beforeDelete);
     // Purge : rien de récent n'est effacé.
     expect(await results.purge()).toBe(0);
   });
