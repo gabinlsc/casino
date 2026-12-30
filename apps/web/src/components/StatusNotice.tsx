@@ -15,14 +15,14 @@ export function StatusNotice() {
 
   if (offline)
     return (
-      <Notice tone="bg-coral">
+      <Notice tone="bg-loss">
         Le casino ne répond pas pour l’instant. Nouvelle tentative dans une minute.
       </Notice>
     );
   if (!me?.user || !block) return null;
   if (block === 'paused')
     return (
-      <Notice tone="bg-sky">
+      <Notice tone="bg-mist">
         Pause en cours jusqu’au {formatDateTime(me.responsible!.pauseUntil!)}. Les jeux et les bonus
         reprendront ensuite. Besoin d’en parler ? {JOUEURS_INFO_SERVICE.name},{' '}
         {JOUEURS_INFO_SERVICE.phone}.
@@ -30,12 +30,12 @@ export function StatusNotice() {
     );
   if (block === 'limit')
     return (
-      <Notice tone="bg-sky">
+      <Notice tone="bg-mist">
         Tu as atteint ta limite de temps de jeu pour aujourd’hui. À demain !
       </Notice>
     );
   return (
-    <Notice tone="bg-banana">
+    <Notice tone="bg-brass">
       <form
         className="flex flex-col gap-2 sm:flex-row sm:items-center"
         onSubmit={(e) => {
@@ -52,7 +52,7 @@ export function StatusNotice() {
           />
           J’ai 18 ans ou plus.
         </label>
-        <button className="btn btn-ink" disabled={!adult}>
+        <button className="btn btn-main" disabled={!adult}>
           Confirmer
         </button>
       </form>
@@ -62,8 +62,8 @@ export function StatusNotice() {
 
 function Notice({ tone, children }: { tone: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-5xl px-4">
-      <div role="status" className={`card-sm p-3 text-sm font-medium ${tone}`}>
+    <div className="mx-auto w-full max-w-6xl px-4">
+      <div role="status" className={`card-sm p-4 font-medium ${tone}`}>
         {children}
       </div>
     </div>

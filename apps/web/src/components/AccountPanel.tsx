@@ -1,6 +1,5 @@
 'use client';
 
-import { Download, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { EXPORT_URL, deleteAccount, logout, rename } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -60,7 +59,7 @@ export function AccountPanel() {
           </button>
         </form>
       ) : (
-        <p className="font-display text-xl font-bold">{user.name}</p>
+        <p className="text-xl font-bold">{user.name}</p>
       )}
 
       {me.glsc && (
@@ -70,13 +69,11 @@ export function AccountPanel() {
           rel="noopener noreferrer"
           className="btn w-full"
         >
-          <UserRound className="h-4 w-4" strokeWidth={3} aria-hidden />
           {user.kind === 'profile' ? 'Mon profil glsc.fr' : 'Se connecter avec mon profil glsc.fr'}
         </a>
       )}
 
       <button className="btn w-full" onClick={() => openPanel('fair')}>
-        <ShieldCheck className="h-4 w-4" strokeWidth={3} aria-hidden />
         Équité : mes graines
       </button>
 
@@ -85,17 +82,15 @@ export function AccountPanel() {
           Mes données
         </h3>
         <a className="btn w-full" href={EXPORT_URL} download>
-          <Download className="h-4 w-4" strokeWidth={3} aria-hidden />
           Télécharger mes données
         </a>
         {del === null ? (
-          <button className="btn btn-coral w-full" onClick={() => setDel('')}>
-            <Trash2 className="h-4 w-4" strokeWidth={3} aria-hidden />
+          <button className="btn btn-danger w-full" onClick={() => setDel('')}>
             Supprimer mon compte
           </button>
         ) : (
           <form
-            className="card-sm flex flex-col gap-2 bg-coral p-3"
+            className="card-sm flex flex-col gap-2 bg-loss p-3"
             onSubmit={(e) => {
               e.preventDefault();
               void wrap(async () => {
@@ -121,7 +116,7 @@ export function AccountPanel() {
               autoComplete="off"
             />
             <div className="flex gap-2">
-              <button className="btn btn-ink flex-1" disabled={busy || del.trim() !== user.name}>
+              <button className="btn btn-main flex-1" disabled={busy || del.trim() !== user.name}>
                 Supprimer définitivement
               </button>
               <button type="button" className="btn flex-1" onClick={() => setDel(null)}>
@@ -143,11 +138,10 @@ export function AccountPanel() {
           })
         }
       >
-        <LogOut className="h-4 w-4" strokeWidth={3} aria-hidden />
         Se déconnecter
       </button>
       {user.kind === 'guest' && (
-        <p className="text-xs text-ink/70">
+        <p className="text-sm text-ink/70">
           Compte invité : il n’existe que dans ce navigateur. Une fois déconnecté, tu ne pourras
           plus le retrouver.
         </p>

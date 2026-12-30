@@ -1,7 +1,6 @@
 'use client';
 
 import type { RewardsView } from '@casino/shared';
-import { Check, Gift } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useCasino } from '@/components/CasinoProvider';
@@ -17,7 +16,6 @@ const fmtProgress = (p: number, target: number, mult: boolean) =>
 function Item({
   title,
   description,
-  emoji,
   progress,
   target,
   reward,
@@ -28,7 +26,6 @@ function Item({
 }: {
   title: string;
   description?: string;
-  emoji?: string;
   progress: number;
   target: number;
   reward: number;
@@ -40,23 +37,16 @@ function Item({
   const done = progress >= target;
   const pct = Math.round((Math.min(progress, target) / target) * 100);
   return (
-    <li className={`card-sm flex flex-col gap-2 p-3 ${claimed ? 'bg-mint' : 'bg-white'}`}>
-      <div className="flex items-start gap-2">
-        {emoji && (
-          <span className="text-2xl leading-none" aria-hidden>
-            {emoji}
-          </span>
-        )}
+    <li className={`card-sm flex flex-col gap-2 p-4 ${claimed ? 'bg-gain' : ''}`}>
+      <div className="flex flex-1 items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-bold">{title}</p>
           {description && <p className="text-sm">{description}</p>}
         </div>
-        <span className="shrink-0 rounded-full border-2 border-ink bg-banana px-2 text-sm font-bold">
-          +{formatChips(reward)}
-        </span>
+        <span className="shrink-0 text-lg font-extrabold">+{formatChips(reward)}</span>
       </div>
       <div
-        className="h-3 overflow-hidden rounded-full border-2 border-ink bg-white"
+        className="h-3 overflow-hidden rounded-full bg-ink/15"
         role="progressbar"
         aria-label={`Progression : ${title}`}
         aria-valuemin={0}
@@ -64,23 +54,15 @@ function Item({
         aria-valuenow={pct}
         aria-valuetext={fmtProgress(progress, target, mult)}
       >
-        <div className="h-full bg-ink" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-felt" style={{ width: `${pct}%` }} />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-11 items-center gap-2">
         <span className="flex-1 text-sm font-medium">{fmtProgress(progress, target, mult)}</span>
         {claimed ? (
-          <span className="flex items-center gap-1 text-sm font-bold">
-            <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> Récompense touchée
-          </span>
+          <span className="flex items-center gap-1 text-sm font-bold"> Récompense touchée</span>
         ) : (
           done && (
-            <button
-              type="button"
-              className="btn btn-ink !min-h-9 !py-1"
-              disabled={busy}
-              onClick={onClaim}
-            >
-              <Gift className="h-4 w-4" strokeWidth={3} aria-hidden />
+            <button type="button" className="btn btn-main" disabled={busy} onClick={onClaim}>
               Récupérer
             </button>
           )
@@ -167,7 +149,6 @@ export function Rewards() {
               key={a.id}
               title={a.name}
               description={a.description}
-              emoji={a.emoji}
               progress={a.progress}
               target={a.target}
               reward={a.reward}

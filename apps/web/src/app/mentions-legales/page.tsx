@@ -25,7 +25,7 @@ export default function MentionsLegales() {
       </p>
       <h2>Crédits</h2>
       <ul>
-        <li>Polices Fredoka et Space Grotesk : SIL Open Font License, servies depuis ce site.</li>
+        <li>Police Onest : SIL Open Font License, servie depuis ce site.</li>
         <li>Icônes : Lucide, licence ISC.</li>
         <li>Sons : synthétisés dans le navigateur.</li>
         <li>

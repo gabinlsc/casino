@@ -1,6 +1,6 @@
 'use client';
 
-import { GraduationCap, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export interface TutorialStep {
@@ -38,32 +38,31 @@ export function Tutorial({
     <section
       aria-label="Tutoriel"
       aria-live="polite"
-      className="card-sm flex flex-col gap-2 bg-lilac p-3"
+      className="card-sm flex flex-col gap-2 bg-mist p-4"
     >
       <div className="flex items-center gap-2">
-        <GraduationCap className="h-5 w-5" strokeWidth={3} aria-hidden />
-        <p className="flex-1 font-display font-bold">
-          Tutoriel · étape {i + 1} sur {steps.length}
+        <p className="flex-1 font-bold">
+          Tutoriel, étape {i + 1} sur {steps.length}
         </p>
-        <button aria-label="Fermer le tutoriel" onClick={onClose}>
-          <X className="h-4 w-4" strokeWidth={3} aria-hidden />
+        <button
+          className="-my-2 -mr-3 grid h-11 w-11 shrink-0 place-items-center"
+          aria-label="Fermer le tutoriel"
+          onClick={onClose}
+        >
+          <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
         </button>
       </div>
       <p className="font-medium">{step.text}</p>
       <div className="flex gap-2">
-        <button className="btn !min-h-9 !py-1" disabled={i === 0} onClick={() => setI(i - 1)}>
+        <button className="btn" disabled={i === 0} onClick={() => setI(i - 1)}>
           Précédent
         </button>
         {last ? (
-          <button className="btn btn-ink !min-h-9 !py-1" onClick={onClose}>
+          <button className="btn btn-main" onClick={onClose}>
             Terminer
           </button>
         ) : (
-          <button
-            className="btn !min-h-9 !py-1"
-            disabled={step.done === false}
-            onClick={() => setI(i + 1)}
-          >
+          <button className="btn" disabled={step.done === false} onClick={() => setI(i + 1)}>
             {step.done === false ? 'À toi de jouer…' : 'Suivant'}
           </button>
         )}

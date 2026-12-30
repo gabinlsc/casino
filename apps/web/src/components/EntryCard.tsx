@@ -1,7 +1,6 @@
 'use client';
 
 import { STARTING_CHIPS } from '@casino/shared';
-import { UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { enterAsGuest } from '@/lib/api';
@@ -18,7 +17,11 @@ export function EntryCard() {
   const [busy, setBusy] = useState(false);
 
   return (
-    <section id="entrer" className="card flex flex-col gap-4 bg-white p-5" aria-labelledby="e-t">
+    <section
+      id="entrer"
+      className="card flex scroll-mt-4 flex-col gap-4 p-5 sm:p-6"
+      aria-labelledby="e-t"
+    >
       <h2 id="e-t" className="text-2xl">
         Entrer au casino
       </h2>
@@ -54,7 +57,7 @@ export function EntryCard() {
         <label className="flex items-start gap-2 font-medium">
           <input
             type="checkbox"
-            className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
+            className="mt-0.5 h-6 w-6 shrink-0 accent-ink"
             checked={adult}
             onChange={(e) => setAdult(e.target.checked)}
             required
@@ -67,19 +70,18 @@ export function EntryCard() {
             ).
           </span>
         </label>
-        <button className="btn btn-ink" disabled={busy || !adult}>
+        <button className="btn btn-main" disabled={busy || !adult}>
           Entrer en invité
         </button>
       </form>
       {me?.glsc && (
-        <div className="flex flex-col gap-2 border-t-3 border-dashed border-ink pt-4">
+        <div className="flex flex-col gap-2 border-t-2 border-sand pt-4">
           <p className="text-sm">
             Tu as un profil des jeux de glsc.fr ? Connecte-toi, puis reviens ici : ton profil est
             reconnu automatiquement. Les tables à plusieurs (poker, tables en direct) lui sont
             réservées.
           </p>
           <a href={me.glsc.profileUrl} className="btn" target="_blank" rel="noopener noreferrer">
-            <UserRound className="h-4 w-4" strokeWidth={3} aria-hidden />
             Se connecter avec mon profil glsc.fr
           </a>
         </div>

@@ -58,7 +58,7 @@ export function PokerFelt({
             </p>
           )}
         </div>
-        <p className="font-display font-bold text-white" data-testid="pot">
+        <p className="font-bold text-white" data-testid="pot">
           {view && view.pot > 0 ? `Pot : ${formatChips(view.pot)}` : ' '}
           {view && (
             <span className="ml-2 text-sm font-medium">
@@ -109,14 +109,14 @@ function Seat({
   return (
     <li
       aria-label={label}
-      className={`relative flex min-h-36 min-w-0 flex-col items-center gap-1 rounded-xl border-2 border-ink p-1.5 sm:p-2 ${
+      className={`relative flex min-h-36 min-w-0 flex-col items-center gap-1 rounded-xl p-1.5 sm:p-2 ${
         mine ? 'bg-felt-dark' : 'bg-felt-dark/60'
-      } ${turn ? 'ring-4 ring-banana' : ''} ${s?.folded ? 'opacity-70' : ''}`}
+      } ${turn ? 'ring-4 ring-brass' : ''} ${s?.folded ? 'opacity-70' : ''}`}
       data-testid={`seat-${index}`}
     >
       {button && (
         <span
-          className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full border-2 border-ink bg-white text-xs font-black text-ink"
+          className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-white text-sm font-extrabold text-ink"
           aria-hidden
         >
           D
@@ -128,7 +128,7 @@ function Seat({
             {s.name}
             {mine ? ' (toi)' : ''}
           </p>
-          <p className="rounded-full bg-ink px-2 text-xs font-bold text-white sm:text-sm">
+          <p className="rounded bg-ink px-2 text-sm font-bold text-white sm:text-sm">
             {formatChips(s.stack)}
           </p>
           <div className="flex min-h-16 justify-center">
@@ -138,33 +138,23 @@ function Seat({
               </div>
             ))}
           </div>
-          <p className="flex flex-wrap items-center justify-center gap-1 text-[0.7rem] font-bold sm:text-xs">
+          <p className="flex flex-wrap items-center justify-center gap-1 text-sm font-bold">
             {s.bet > 0 && (
-              <span className="rounded-full border-2 border-ink bg-banana px-1.5 text-ink">
-                {formatChips(s.bet)}
-              </span>
+              <span className="rounded bg-brass px-1.5 text-ink">{formatChips(s.bet)}</span>
             )}
-            {s.folded && <span className="rounded-full bg-white px-1.5 text-ink">couché</span>}
-            {s.allIn && <span className="rounded-full bg-coral px-1.5 text-ink">tapis</span>}
-            {s.sittingOut && <span className="rounded-full bg-white px-1.5 text-ink">absent</span>}
-            {s.disconnected && (
-              <span className="rounded-full bg-white px-1.5 text-ink">déconnecté</span>
-            )}
+            {s.folded && <span className="rounded bg-sand px-1.5 text-ink">couché</span>}
+            {s.allIn && <span className="rounded bg-loss px-1.5 text-ink">tapis</span>}
+            {s.sittingOut && <span className="rounded bg-sand px-1.5 text-ink">absent</span>}
+            {s.disconnected && <span className="rounded bg-sand px-1.5 text-ink">déconnecté</span>}
             {s.won ? (
-              <span className="rounded-full border-2 border-ink bg-mint px-1.5 text-ink">
-                +{formatChips(s.won)}
-              </span>
+              <span className="rounded bg-gain px-1.5 text-ink">+{formatChips(s.won)}</span>
             ) : null}
           </p>
-          {s.handName && (
-            <p className="text-center text-[0.7rem] font-bold text-white sm:text-xs">
-              {s.handName}
-            </p>
-          )}
+          {s.handName && <p className="text-center text-sm font-bold text-white">{s.handName}</p>}
         </>
       ) : (
         <>
-          <p className="text-xs font-bold uppercase text-white">Place {index + 1}</p>
+          <p className="text-sm font-bold text-white">Place {index + 1}</p>
           <div className="mt-auto">
             {action ?? <p className="text-sm font-medium text-white">Libre</p>}
           </div>
@@ -178,9 +168,9 @@ function Seat({
 export function TurnBar({ view, now }: { view: PokerView | null; now: number }) {
   if (view?.phase !== 'playing' || view.toAct === null) return null;
   return (
-    <div className="h-2 overflow-hidden rounded-full border-2 border-ink bg-white" aria-hidden>
+    <div className="h-2.5 overflow-hidden rounded-full bg-plum" aria-hidden>
       <div
-        className={`h-full transition-[width] duration-200 ${view.usingBank ? 'bg-coral' : 'bg-ink'}`}
+        className={`h-full transition-[width] duration-200 ${view.usingBank ? 'bg-[#F08A6E]' : 'bg-brass'}`}
         style={{
           width: `${Math.max(0, Math.min(100, ((view.endsAt - now) / (view.usingBank ? PK_BANK_MS : PK_ACTION_MS)) * 100))}%`,
         }}
@@ -230,7 +220,7 @@ export function PokerActions({
         {legal.check ? (
           <button
             type="button"
-            className="btn btn-ink"
+            className="btn btn-main"
             disabled={busy}
             onClick={() => onAct({ type: 'check' })}
           >
@@ -239,7 +229,7 @@ export function PokerActions({
         ) : (
           <button
             type="button"
-            className="btn btn-ink"
+            className="btn btn-main"
             disabled={busy}
             onClick={() => onAct({ type: 'call' })}
           >
@@ -250,7 +240,7 @@ export function PokerActions({
         )}
         <button
           type="button"
-          className="btn btn-banana"
+          className="btn btn-brass"
           disabled={busy || !raise}
           onClick={() => onAct({ type: 'raise', to: clamp(to) })}
         >
@@ -262,12 +252,12 @@ export function PokerActions({
         </button>
       </div>
       {raise && raise.max > raise.min && (
-        <div className="card-sm flex flex-col gap-2 bg-white p-2">
+        <div className="card-sm flex flex-col gap-2 bg-paper p-2">
           <label className="flex items-center gap-2 text-sm font-bold">
             <span className="shrink-0">{bet ? 'Mise' : 'Relance'}</span>
             <input
               type="range"
-              className="w-full accent-ink"
+              className="h-11 w-full accent-ink"
               min={raise.min}
               max={raise.max}
               step={view.blinds.small}
@@ -288,7 +278,7 @@ export function PokerActions({
               <button
                 key={l}
                 type="button"
-                className="btn !min-h-9 !px-1 !py-1 text-sm"
+                className="btn !px-1 text-sm"
                 onClick={() => setTo(clamp(v))}
               >
                 {l}

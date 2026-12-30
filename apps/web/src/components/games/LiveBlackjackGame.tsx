@@ -13,7 +13,6 @@ import {
   type LiveBjSeatView,
   type LiveBlackjackView,
 } from '@casino/shared';
-import { Radio, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useCasino } from '@/components/CasinoProvider';
@@ -31,11 +30,11 @@ import { toastError } from '@/lib/toast';
 
 const INFO = gameById(BLACKJACK_LIVE)!;
 const RESULT: Record<BjResult, { label: string; bg: string }> = {
-  blackjack: { label: 'Blackjack !', bg: 'bg-banana' },
-  win: { label: 'Gagné', bg: 'bg-mint' },
-  push: { label: 'Égalité', bg: 'bg-sky' },
-  lose: { label: 'Perdu', bg: 'bg-white' },
-  bust: { label: 'Sauté', bg: 'bg-coral' },
+  blackjack: { label: 'Blackjack !', bg: 'bg-brass' },
+  win: { label: 'Gagné', bg: 'bg-gain' },
+  push: { label: 'Égalité', bg: 'bg-mist' },
+  lose: { label: 'Perdu', bg: 'bg-sand' },
+  bust: { label: 'Sauté', bg: 'bg-loss' },
 };
 
 interface Settled {
@@ -231,7 +230,7 @@ export function LiveBlackjackGame() {
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
       {!canPlay && (
-        <p className="card-sm bg-banana p-3 font-medium">
+        <p className="card-sm bg-brass p-3 font-medium">
           Les tables en direct sont réservées aux profils glsc.fr. Tu peux regarder la partie ; pour
           jouer et discuter,{' '}
           {me?.glsc ? (
@@ -245,21 +244,20 @@ export function LiveBlackjackGame() {
         </p>
       )}
       <div
-        className={`card-sm flex items-center gap-2 p-3 font-display text-lg font-bold ${
-          myTurn ? 'bg-banana' : betting ? 'bg-mint' : 'bg-white'
+        className={`card-sm flex items-center gap-2 p-3 text-lg font-bold ${
+          myTurn ? 'bg-brass' : betting ? 'bg-gain' : ''
         }`}
         role="status"
         aria-live="polite"
         data-testid="live-status"
       >
-        <Radio className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />
         <span className="mr-auto">{status}</span>
         {!live.connected && view && <span className="text-sm">reconnexion…</span>}
       </div>
       {view?.phase === 'playing' && (
-        <div className="h-2 overflow-hidden rounded-full border-2 border-ink bg-white" aria-hidden>
+        <div className="h-2.5 overflow-hidden rounded-full bg-plum" aria-hidden>
           <div
-            className="h-full bg-ink transition-[width] duration-200"
+            className="h-full bg-brass transition-[width] duration-200"
             style={{ width: `${Math.min(100, ((view.endsAt - now) / BJL_TURN_MS) * 100)}%` }}
           />
         </div>
@@ -267,10 +265,10 @@ export function LiveBlackjackGame() {
 
       <div className="felt flex flex-col gap-4 overflow-hidden p-3 sm:p-5" data-testid="table">
         <section aria-label="Banque" className="flex min-h-32 flex-col items-center gap-2">
-          <p className="font-display font-bold text-white">
+          <p className="font-bold text-white">
             Banque
             {view?.dealerTotal != null && (
-              <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-sm">
+              <span className="ml-2 rounded bg-ink px-2 py-0.5 text-sm">
                 {view.dealerTotal > 21 ? `${view.dealerTotal} · sauté` : view.dealerTotal}
               </span>
             )}
@@ -283,7 +281,7 @@ export function LiveBlackjackGame() {
             ))}
           </div>
         </section>
-        <p className="text-center text-xs font-bold uppercase tracking-wide text-white">
+        <p className="text-center text-sm font-bold text-white">
           La banque reste sur 17 · blackjack payé 3 pour 2 · pas d’assurance
         </p>
         <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Places">
@@ -307,7 +305,7 @@ export function LiveBlackjackGame() {
 
       <div aria-live="polite" className="min-h-8 text-center">
         {view?.phase === 'done' && placed && mySeat && settled?.round === round && (
-          <p className="font-display text-lg font-bold">
+          <p className="text-lg font-bold">
             {placed.training ? 'Entraînement · ' : ''}
             {settled.payout > mySeat.bet
               ? `Tu gagnes ${formatChips(settled.payout - mySeat.bet)} !`
@@ -324,7 +322,7 @@ export function LiveBlackjackGame() {
             <button
               key={a}
               type="button"
-              className={`btn sm:flex-1 ${a === 'stand' ? 'btn-ink' : ''}`}
+              className={`btn sm:flex-1 ${a === 'stand' ? 'btn-main' : ''}`}
               disabled={busy || !view.legal.includes(a)}
               onClick={() => void act(a)}
             >
@@ -340,7 +338,7 @@ export function LiveBlackjackGame() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="card-sm grid min-h-14 min-w-32 place-items-center bg-white px-4 font-display text-lg font-bold"
+                className="btn !min-h-14 min-w-36 text-lg"
                 onClick={() => {
                   if (bet + chip > max) return;
                   sfx.chip();
@@ -374,8 +372,7 @@ export function LiveBlackjackGame() {
       )}
 
       {view && (
-        <p className="flex flex-wrap items-center gap-2 text-xs">
-          <ShieldCheck className="h-4 w-4" strokeWidth={3} aria-hidden />
+        <p className="flex flex-wrap items-center gap-2 text-sm">
           Manche n° {view.round}, empreinte{' '}
           <span className="break-all font-mono">{view.serverHash.slice(0, 16)}…</span>
           {view.previous && (
@@ -418,19 +415,19 @@ function Seat({
   return (
     <li
       aria-label={`${label}${seat ? ` : ${seat.name}${mine ? ' (toi)' : ''}` : ', libre'}${turn ? ', à son tour' : ''}`}
-      className={`flex min-h-40 flex-col items-center gap-1 rounded-xl border-2 border-ink p-2 ${
+      className={`flex min-h-40 flex-col items-center gap-1 rounded-xl p-2 ${
         mine ? 'bg-felt-dark' : 'bg-felt-dark/60'
-      } ${turn ? 'ring-4 ring-banana' : ''} ${index === 4 ? 'col-span-2 sm:col-span-1' : ''}`}
+      } ${turn ? 'ring-4 ring-brass' : ''} ${index === 4 ? 'col-span-2 sm:col-span-1' : ''}`}
     >
-      <p className="text-xs font-bold uppercase text-white">{label}</p>
+      <p className="text-sm font-bold text-white">{label}</p>
       {seat ? (
         <>
-          <p className="max-w-full truncate font-display font-bold text-white">
+          <p className="max-w-full truncate font-bold text-white">
             {seat.name}
             {mine ? ' (toi)' : ''}
           </p>
           {seat.hands.length === 0 ? (
-            <p className="rounded-full bg-white px-2 py-0.5 text-sm font-bold text-ink">
+            <p className="rounded bg-white px-2 py-0.5 text-sm font-bold text-ink">
               mise {formatChips(seat.bet)}
               {seat.training ? ' · entraînement' : ''}
             </p>
@@ -449,19 +446,17 @@ function Seat({
                     </div>
                   ))}
                 </div>
-                <p className="flex flex-wrap items-center justify-center gap-1 text-xs font-bold">
-                  <span className="rounded-full bg-ink px-2 py-0.5 text-white">
+                <p className="flex flex-wrap items-center justify-center gap-1 text-sm font-bold">
+                  <span className="rounded bg-ink px-2 py-0.5 text-white">
                     {h.total}
                     {h.soft && h.total < 21 ? ' souple' : ''}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-ink">
+                  <span className="rounded bg-sand px-2 py-0.5">
                     {formatChips(h.bet)}
                     {h.doubled ? ' ×2' : ''}
                   </span>
                   {h.result && (
-                    <span
-                      className={`rounded-full border-2 border-ink px-2 py-0.5 text-ink ${RESULT[h.result].bg}`}
-                    >
+                    <span className={`rounded px-2 py-0.5 text-ink ${RESULT[h.result].bg}`}>
                       {RESULT[h.result].label}
                     </span>
                   )}
@@ -471,7 +466,7 @@ function Seat({
           )}
         </>
       ) : canSit ? (
-        <button type="button" className="btn btn-banana mt-auto" onClick={onSit}>
+        <button type="button" className="btn btn-brass mt-auto" onClick={onSit}>
           S’asseoir · {formatChips(bet)}
         </button>
       ) : (

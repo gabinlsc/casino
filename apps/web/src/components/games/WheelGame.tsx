@@ -23,12 +23,12 @@ import { sfx } from '@/lib/sound';
 const INFO = gameById('wheel')!;
 const SPIN_MS = 3_000;
 const FILL: Record<number, string> = {
-  0: '#FFFDF0',
-  12: '#8FD3FF',
-  15: '#7BE0AD',
-  20: '#FFD84D',
-  48: '#FF9478',
-  297: '#C3A6FF',
+  0: '#FBF5E8',
+  12: '#A9CBEB',
+  15: '#93D3AA',
+  20: '#EFBE4F',
+  48: '#F08A6E',
+  297: '#C4A9E3',
 };
 const mult = (m: number) => `×${(m / 10).toLocaleString('fr-FR')}`;
 
@@ -57,7 +57,7 @@ function Wheel({
         className="absolute left-1/2 top-0 z-10 h-8 w-8 -translate-x-1/2 -translate-y-1"
         aria-hidden
       >
-        <path d="M -8 1 L 8 1 L 0 16 Z" fill="#111" stroke="#FFFDF0" strokeWidth="1.5" />
+        <path d="M -8 1 L 8 1 L 0 16 Z" fill="#C23B28" stroke="#FBF5E8" strokeWidth="1.5" />
       </svg>
       <svg
         viewBox="-104 -104 208 208"
@@ -68,13 +68,13 @@ function Wheel({
         }}
         aria-hidden
       >
-        <circle r="102" fill="#111" />
+        <circle r="103" fill="#7A4425" />
         {w.map((m, i) => (
           <path
             key={i}
             d={`M 0 0 L ${pt(98, i * step)} A 98 98 0 0 1 ${pt(98, (i + 1) * step)} Z`}
             fill={FILL[m]}
-            stroke="#111"
+            stroke="#7A4425"
             strokeWidth="1.5"
           />
         ))}
@@ -92,13 +92,13 @@ function Wheel({
                 textAnchor="middle"
                 dominantBaseline="central"
                 transform={`rotate(${a} ${x} ${y})`}
-                fill="#111"
+                fill="#16213F"
               >
                 {(m / 10).toLocaleString('fr-FR')}
               </text>
             );
           })}
-        <circle r="22" fill="#FFFDF0" stroke="#111" strokeWidth="3" />
+        <circle r="22" fill="#7A4425" stroke="#EFBE4F" strokeWidth="5" />
       </svg>
     </div>
   );
@@ -186,13 +186,13 @@ export function WheelGame() {
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
 
-      <div className="card grid gap-4 overflow-hidden bg-peach p-4 sm:grid-cols-2 sm:items-center sm:p-6">
+      <div className="felt grid gap-4 overflow-hidden p-4 sm:grid-cols-2 sm:items-center sm:p-6">
         <div className="flex flex-col gap-3">
           <Wheel risk={risk} rotation={rotation} animate={!reduced} />
           <div
             aria-live="polite"
             data-testid="wheel-result"
-            className="min-h-8 text-center font-display text-2xl font-bold"
+            className="min-h-8 text-center text-2xl font-bold"
           >
             {last &&
               (last.payout > 0
@@ -202,7 +202,7 @@ export function WheelGame() {
         </div>
         <div className="flex flex-col gap-3">
           <div>
-            <span id="wheel-risk" className="font-display font-bold">
+            <span id="wheel-risk" className="font-bold">
               Risque
             </span>
             <div role="group" aria-labelledby="wheel-risk" className="mt-1 flex gap-1.5">
@@ -213,7 +213,7 @@ export function WheelGame() {
                   aria-pressed={risk === r}
                   disabled={spinning}
                   onClick={() => pickRisk(r)}
-                  className={`btn flex-1 !px-2 ${risk === r ? 'btn-ink' : ''}`}
+                  className={`btn flex-1 !px-2 ${risk === r ? 'btn-on' : ''}`}
                 >
                   {WHEEL_RISK_NAMES[r]}
                 </button>
@@ -224,12 +224,9 @@ export function WheelGame() {
             {legend.map((m) => {
               const n = wheel.filter((x) => x === m).length;
               return (
-                <li
-                  key={m}
-                  className="flex items-center gap-2 rounded-lg border-2 border-ink bg-white px-2 py-1"
-                >
+                <li key={m} className="flex items-center gap-2 rounded-[5px] bg-paper px-3 py-2">
                   <span
-                    className="h-4 w-4 shrink-0 rounded-full border-2 border-ink"
+                    className="h-4 w-4 shrink-0 rounded-full outline outline-1 outline-ink/40"
                     style={{ background: FILL[m] }}
                     aria-hidden
                   />
@@ -250,7 +247,7 @@ export function WheelGame() {
       <BetAmount value={amount} onChange={setAmount} max={max} disabled={spinning} />
       <button
         type="button"
-        className="btn btn-ink !min-h-14 text-lg"
+        className="btn btn-main !min-h-14 text-lg"
         disabled={spinning || g.busy || amount > max || !!g.me?.responsible?.block}
         onClick={() => void spin()}
       >
@@ -264,7 +261,7 @@ export function WheelGame() {
             {history.map((m, i) => (
               <li
                 key={i}
-                className="rounded-full border-2 border-ink px-2 text-xs font-bold"
+                className="rounded px-2 py-0.5 text-sm font-bold text-ink"
                 style={{ background: FILL[m] }}
               >
                 {mult(m)}

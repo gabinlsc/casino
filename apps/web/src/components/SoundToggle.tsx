@@ -12,7 +12,7 @@ export function SoundToggle() {
   }, []);
   return (
     <button
-      className="btn !px-3"
+      className="btn btn-dark !px-3"
       aria-label={muted ? 'Activer le son' : 'Couper le son'}
       aria-pressed={muted}
       title={muted ? 'Activer le son' : 'Couper le son'}
@@ -26,9 +26,9 @@ export function SoundToggle() {
       }}
     >
       {muted ? (
-        <VolumeX className="h-4 w-4" strokeWidth={3} aria-hidden />
+        <VolumeX className="h-5 w-5" strokeWidth={2.2} aria-hidden />
       ) : (
-        <Volume2 className="h-4 w-4" strokeWidth={3} aria-hidden />
+        <Volume2 className="h-5 w-5" strokeWidth={2.2} aria-hidden />
       )}
     </button>
   );

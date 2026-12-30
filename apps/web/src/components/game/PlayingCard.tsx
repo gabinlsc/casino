@@ -39,16 +39,16 @@ export function PlayingCard({
   delay?: number;
   highlight?: boolean;
 }) {
-  const cls = `relative grid shrink-0 select-none rounded-lg border-2 border-ink shadow-pop-sm ${SIZES[size]} ${
+  const cls = `relative grid shrink-0 select-none rounded-lg outline outline-1 outline-ink/30 ${SIZES[size]} ${
     animate ? 'animate-deal motion-reduce:animate-none' : ''
-  } ${highlight ? 'ring-4 ring-banana' : ''}`;
+  } ${highlight ? 'ring-4 ring-brass' : ''}`;
   const style = animate && delay ? { animationDelay: `${delay}ms` } : undefined;
   if (!card)
     return (
       <div
         role="img"
         aria-label="Carte cachée"
-        className={`${cls} bg-coral bg-[repeating-linear-gradient(45deg,transparent_0_6px,rgba(17,17,17,.25)_6px_9px)]`}
+        className={`${cls} border-4 border-white bg-brick bg-[repeating-linear-gradient(45deg,transparent_0_5px,rgba(239,190,79,.55)_5px_7px),repeating-linear-gradient(-45deg,transparent_0_5px,rgba(239,190,79,.55)_5px_7px)]`}
         style={style}
       />
     );
@@ -58,7 +58,7 @@ export function PlayingCard({
     <div
       role="img"
       aria-label={cardName(card)}
-      className={`${cls} bg-white font-display font-bold ${suit.red ? 'text-[#B3261E]' : 'text-ink'}`}
+      className={`${cls} bg-white font-extrabold ${suit.red ? 'text-[#B3261E]' : 'text-ink'}`}
       style={style}
     >
       <span className="absolute left-1 top-0.5 leading-none" aria-hidden>

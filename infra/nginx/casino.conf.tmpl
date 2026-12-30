@@ -86,5 +86,15 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
+        # Pendant une mise à jour, le site ne répond plus quelques secondes : on le dit proprement.
+        error_page 502 503 504 @panne;
+    }
+
+    location @panne {
+        default_type "text/html; charset=utf-8";
+        add_header Cache-Control "no-store" always;
+        add_header Retry-After 20 always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        return 503 '<!doctype html><html lang=fr><meta charset=utf-8><meta name=viewport content="width=device-width"><meta http-equiv=refresh content=20><title>Le casino redémarre</title><style>body{margin:0;min-height:100vh;display:grid;align-items:center;background:#2c1b2e;color:#fbf5e8;font:18px/1.5 Onest,system-ui,sans-serif;text-align:center}main{box-sizing:border-box;width:calc(100% - 32px);max-width:900px;margin:24px auto}svg{display:block;width:220px;max-width:60%;margin:0 auto}div{padding:48px 24px;border:12px solid #7a4425;border-radius:34px;background:#1a6a50}h1{margin:0;font-size:clamp(2.1rem,7vw,3.8rem);line-height:1.05;letter-spacing:-.04em}p{max-width:42ch;margin:16px auto 8px}a{color:inherit;display:inline-block;padding:10px 0;font-weight:700}</style><main><svg viewBox="0 0 220 190" aria-hidden=true><path fill="#0D0F14" d="M26 190C22 140 58 118 110 118C162 118 198 140 194 190Z"/><path fill="#0D0F14" d="M52 8C50 4 56 1 60 4L92 26H128L160 4C164 1 170 4 168 8L176 62C182 104 154 134 110 134C66 134 38 104 44 62Z"/><g fill="#FFD25E"><ellipse cx="82" cy="90" rx="12" ry="13"/><ellipse cx="138" cy="90" rx="12" ry="13"/></g><ellipse cx="82" cy="90" rx="3.5" ry="11" fill="#0D0F14"/><ellipse cx="138" cy="90" rx="3.5" ry="11" fill="#0D0F14"/><path fill="#E79A8C" d="M103 106h14l-7 8Z"/><path fill="#EFBE4F" d="M40 34Q110 12 180 34L182 56Q110 32 38 56Z"/><path fill="#2FA374" d="M30 48Q110 20 190 48C206 62 204 82 190 94Q110 52 30 94C16 82 14 62 30 48Z"/><path fill="#FFF" fill-opacity=".22" d="M30 66C34 58 48 51 66 47L60 60C46 64 36 70 30 78Z"/></svg><div><h1>Le casino redémarre</h1><p>Il ne répond pas pour l’instant. Tes jetons sont gardés. Cette page se recharge toute seule.</p><a href="https://games.glsc.fr">Salle de jeux</a></div></main>';
     }
 }

@@ -10,7 +10,6 @@ import {
   type BjView,
   type FairRef,
 } from '@casino/shared';
-import { Lightbulb } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ChipPicker } from '@/components/game/ChipPicker';
 import { GameFrame } from '@/components/game/GameFrame';
@@ -23,11 +22,11 @@ import { sfx } from '@/lib/sound';
 
 const INFO = gameById('blackjack')!;
 const RESULT: Record<BjResult, { label: string; bg: string }> = {
-  blackjack: { label: 'Blackjack !', bg: 'bg-banana' },
-  win: { label: 'Gagné', bg: 'bg-mint' },
-  push: { label: 'Égalité', bg: 'bg-sky' },
-  lose: { label: 'Perdu', bg: 'bg-white' },
-  bust: { label: 'Sauté', bg: 'bg-coral' },
+  blackjack: { label: 'Blackjack !', bg: 'bg-brass' },
+  win: { label: 'Gagné', bg: 'bg-gain' },
+  push: { label: 'Égalité', bg: 'bg-mist' },
+  lose: { label: 'Perdu', bg: 'bg-sand' },
+  bust: { label: 'Sauté', bg: 'bg-loss' },
 };
 const KEYS: Record<string, BjAction> = { c: 'hit', r: 'stand', d: 'double', s: 'split' };
 
@@ -150,10 +149,10 @@ export function BlackjackGame() {
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
       <div className="felt flex flex-col gap-4 overflow-hidden p-4 sm:p-6" data-testid="table">
         <section aria-label="Banque" className="flex min-h-36 flex-col items-center gap-2">
-          <p className="font-display font-bold">
+          <p className="font-bold">
             Banque
             {view?.dealerTotal != null && (
-              <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-sm">
+              <span className="ml-2 rounded bg-ink px-2 py-0.5 text-sm">
                 {view.dealerTotal > 21 ? `${view.dealerTotal} · sauté` : view.dealerTotal}
               </span>
             )}
@@ -167,7 +166,7 @@ export function BlackjackGame() {
           </div>
         </section>
 
-        <p className="text-center text-xs font-bold uppercase tracking-wide">
+        <p className="text-center text-sm font-bold">
           La banque reste sur 17 · blackjack payé 3 pour 2 · assurance 2 pour 1
         </p>
 
@@ -181,7 +180,7 @@ export function BlackjackGame() {
                   aria-label={`Main ${i + 1}${active ? ' (en jeu)' : ''}`}
                   role="group"
                   className={`flex flex-col items-center gap-2 rounded-xl p-2 ${
-                    active ? 'bg-felt-dark ring-4 ring-banana' : ''
+                    active ? 'bg-felt-dark ring-4 ring-brass' : ''
                   }`}
                 >
                   <div className="flex">
@@ -192,18 +191,16 @@ export function BlackjackGame() {
                     ))}
                   </div>
                   <p className="flex flex-wrap items-center justify-center gap-1 text-sm font-bold">
-                    <span className="rounded-full bg-ink px-2 py-0.5">
+                    <span className="rounded bg-ink px-2 py-0.5">
                       {h.total}
                       {h.soft && h.total < 21 ? ' souple' : ''}
                     </span>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-ink">
+                    <span className="rounded bg-sand px-2 py-0.5">
                       mise {formatChips(h.bet)}
                       {h.doubled ? ' (doublée)' : ''}
                     </span>
                     {h.result && (
-                      <span
-                        className={`rounded-full border-2 border-ink px-2 py-0.5 text-ink ${RESULT[h.result].bg}`}
-                      >
+                      <span className={`rounded px-2 py-0.5 text-ink ${RESULT[h.result].bg}`}>
                         {RESULT[h.result].label}
                       </span>
                     )}
@@ -218,7 +215,7 @@ export function BlackjackGame() {
 
         <div aria-live="polite" className="min-h-8 text-center">
           {round?.done && (
-            <p className="font-display text-lg font-bold">
+            <p className="text-lg font-bold">
               {round.payout! > round.stake
                 ? `Tu gagnes ${formatChips(round.payout! - round.stake)} !`
                 : round.payout === round.stake
@@ -228,7 +225,7 @@ export function BlackjackGame() {
             </p>
           )}
           {view?.phase === 'insurance' && (
-            <p className="font-display font-bold">
+            <p className="font-bold">
               La banque montre un as : assurance pour {formatChips(view.hands[0]!.bet / 2)} ?
             </p>
           )}
@@ -247,9 +244,9 @@ export function BlackjackGame() {
                 type="button"
                 className={`btn sm:flex-1 ${
                   advice && tip === a
-                    ? 'btn-banana ring-4 ring-ink'
+                    ? 'btn-brass ring-4 ring-white'
                     : a === 'stand' || a === 'no-insure'
-                      ? 'btn-ink'
+                      ? 'btn-main'
                       : ''
                 }`}
                 disabled={g.busy || !view.legal.includes(a)}
@@ -263,18 +260,18 @@ export function BlackjackGame() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="btn !min-h-9 !py-1"
+              className="btn"
               aria-pressed={advice}
               onClick={() => setAdvice((x) => !x)}
             >
-              <Lightbulb className="h-4 w-4" strokeWidth={3} aria-hidden /> Conseil
+              Conseil
             </button>
             {advice && tip && (
               <p className="font-medium" aria-live="polite">
                 Stratégie de base : <strong>{BJ_ACTION_LABELS[tip]}</strong>
               </p>
             )}
-            <p className="ml-auto hidden text-xs sm:block">
+            <p className="ml-auto hidden text-sm sm:block">
               Clavier : C carte · R rester · D doubler · S séparer
             </p>
           </div>
@@ -285,7 +282,7 @@ export function BlackjackGame() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="card-sm grid min-h-14 min-w-32 place-items-center bg-white px-4 font-display text-lg font-bold"
+              className="btn !min-h-14 min-w-36 text-lg"
               onClick={addChip}
               disabled={g.busy}
               aria-label={`Poser un jeton de ${formatChips(chip)} (mise : ${formatChips(bet)})`}
@@ -310,7 +307,7 @@ export function BlackjackGame() {
             </button>
             <button
               type="button"
-              className="btn btn-ink ml-auto"
+              className="btn btn-main ml-auto"
               disabled={!bet || bet > max || g.busy || !!g.me?.responsible?.block}
               onClick={() => void deal()}
             >

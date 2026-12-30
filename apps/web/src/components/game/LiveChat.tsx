@@ -40,7 +40,7 @@ export function LiveChat({
   };
 
   return (
-    <section className="card bg-white p-4" aria-labelledby="chat-t">
+    <section className="card p-5" aria-labelledby="chat-t">
       <h2 id="chat-t" className="mb-2 text-xl">
         Salon de la table
       </h2>
@@ -48,14 +48,14 @@ export function LiveChat({
         ref={list}
         role="log"
         aria-label="Messages du salon"
-        className="mb-3 h-48 overflow-y-auto rounded-md border-2 border-ink bg-cream p-2 text-sm"
+        className="mb-3 h-48 overflow-y-auto rounded-md bg-white p-3"
         tabIndex={0}
       >
         <ol className="flex flex-col gap-1">
-          {messages.length === 0 && <li className="italic">Aucun message pour l’instant.</li>}
+          {messages.length === 0 && <li>Aucun message pour l’instant.</li>}
           {messages.map((m) => (
             <li key={m.id} className="break-words">
-              <span className="text-xs">{TIME.format(new Date(m.at))}</span>{' '}
+              <span className="text-sm">{TIME.format(new Date(m.at))}</span>{' '}
               <strong>{m.name}</strong> : {m.text}
             </li>
           ))}
@@ -81,8 +81,8 @@ export function LiveChat({
             placeholder="Écrire au salon…"
             autoComplete="off"
           />
-          <button className="btn btn-ink" disabled={sending || !text.trim()} aria-label="Envoyer">
-            <Send className="h-4 w-4" strokeWidth={3} aria-hidden />
+          <button className="btn btn-main" disabled={sending || !text.trim()} aria-label="Envoyer">
+            <Send className="h-5 w-5" strokeWidth={2.2} aria-hidden />
           </button>
         </form>
       ) : (
@@ -90,7 +90,7 @@ export function LiveChat({
           Le salon est réservé aux profils glsc.fr : tu peux lire, mais pas écrire.
         </p>
       )}
-      <p className="mt-2 text-xs">
+      <p className="mt-2 text-sm">
         Pas de liens, reste courtois. Messages conservés {CHAT_RETENTION_DAYS} jours.
       </p>
     </section>

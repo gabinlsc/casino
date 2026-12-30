@@ -2,7 +2,12 @@
 
 import { WHEEL_ORDER, pocketColor } from '@casino/shared';
 
-const FILL = { vert: '#2E9E6A', rouge: '#E8553E', noir: '#111111' } as const;
+const FILL = { vert: '#22774A', rouge: '#C23B28', noir: '#16213F' } as const;
+const HUB = {
+  vert: 'bg-[#22774A] text-white',
+  rouge: 'bg-brick text-white',
+  noir: 'bg-ink text-white',
+} as const;
 const SECTOR = 360 / WHEEL_ORDER.length;
 
 /** Position (degrés) du centre de la case `n`, depuis le haut, sens horaire. */
@@ -33,7 +38,7 @@ export function RouletteWheel({
         <path
           d={`M 0 0 L ${p(a0, r)} A ${r} ${r} 0 0 1 ${p(a1, r)} Z`}
           fill={FILL[pocketColor(n)]}
-          stroke="#FFFDF0"
+          stroke="#EFBE4F"
           strokeWidth="0.6"
         />
         <text
@@ -45,7 +50,7 @@ export function RouletteWheel({
           textAnchor="middle"
           dominantBaseline="central"
           transform={`rotate(${i * SECTOR} ${86 * Math.cos(mid)} ${86 * Math.sin(mid)})`}
-          fontFamily="Fredoka, sans-serif"
+          fontFamily="Onest, sans-serif"
         >
           {n}
         </text>
@@ -55,7 +60,7 @@ export function RouletteWheel({
   return (
     <figure className="relative mx-auto aspect-square w-full max-w-[300px]">
       <svg viewBox="-110 -112 220 222" className="h-full w-full" aria-hidden>
-        <circle r="108" fill="#111" />
+        <circle r="109" fill="#7A4425" />
         <g
           style={{
             transform: `rotate(${rotation}deg)`,
@@ -63,13 +68,13 @@ export function RouletteWheel({
           }}
         >
           {sectors}
-          <circle r="62" fill="#FFD84D" stroke="#111" strokeWidth="3" />
-          <circle r="16" fill="#111" />
+          <circle r="62" fill="#96592F" stroke="#EFBE4F" strokeWidth="2" />
+          <path stroke="#EFBE4F" strokeWidth="7" strokeLinecap="round" d="M-46 0H46M0-46V46" />
         </g>
-        <path d="M -8 -112 L 8 -112 L 0 -96 Z" fill="#FFFDF0" stroke="#111" strokeWidth="2" />
+        <path d="M -8 -112 L 8 -112 L 0 -96 Z" fill="#FBF5E8" stroke="#16213F" strokeWidth="1.5" />
       </svg>
       <figcaption
-        className="absolute inset-0 grid place-items-center font-display text-4xl font-bold"
+        className="absolute inset-0 grid place-items-center text-4xl font-bold"
         aria-live="polite"
       >
         {result !== null && (
@@ -79,9 +84,11 @@ export function RouletteWheel({
         )}
         <span
           aria-hidden
-          className="grid h-16 w-16 place-items-center rounded-full bg-white text-ink"
+          className={`grid h-[72px] w-[72px] place-items-center rounded-full font-extrabold ${
+            result === null ? 'bg-brass' : HUB[pocketColor(result)]
+          }`}
         >
-          {result ?? '?'}
+          {result}
         </span>
       </figcaption>
     </figure>

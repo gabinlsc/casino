@@ -23,16 +23,16 @@ import { sfx } from '@/lib/sound';
 const INFO = gameById('baccarat')!;
 const CARD_MS = 450;
 const WINNER: Record<BacWinner, { label: string; short: string; bg: string }> = {
-  player: { label: 'Le joueur gagne', short: 'J', bg: 'bg-sky' },
-  banker: { label: 'La banque gagne', short: 'B', bg: 'bg-coral' },
-  tie: { label: 'Égalité', short: 'É', bg: 'bg-mint' },
+  player: { label: 'Le joueur gagne', short: 'J', bg: 'bg-mist' },
+  banker: { label: 'La banque gagne', short: 'B', bg: 'bg-loss' },
+  tie: { label: 'Égalité', short: 'É', bg: 'bg-gain' },
 };
 const SPOT_BG: Record<BacSpot, string> = {
-  'player-pair': 'bg-white',
-  player: 'bg-sky',
-  tie: 'bg-mint',
-  banker: 'bg-coral',
-  'banker-pair': 'bg-white',
+  'player-pair': 'bg-sand',
+  player: 'bg-mist',
+  tie: 'bg-gain',
+  banker: 'bg-loss',
+  'banker-pair': 'bg-sand',
 };
 // Téléphone : joueur et banque en grand sur la 1re ligne, paires et égalité dessous ; ordinateur : une ligne.
 const SPOT_LAYOUT: Record<BacSpot, string> = {
@@ -154,12 +154,12 @@ export function BaccaratGame() {
     return (
       <section
         aria-label={label}
-        className={`flex flex-col items-center gap-2 rounded-xl p-2 ${won ? 'bg-felt-dark ring-4 ring-banana' : ''}`}
+        className={`flex flex-col items-center gap-2 rounded-xl p-2 ${won ? 'bg-felt-dark ring-4 ring-brass' : ''}`}
       >
-        <p className="font-display font-bold">
+        <p className="font-bold">
           {label}
           {totalShown !== null && (
-            <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-sm">{totalShown}</span>
+            <span className="ml-2 rounded bg-ink px-2 py-0.5 text-sm">{totalShown}</span>
           )}
         </p>
         <div className="flex min-h-24 sm:min-h-28">
@@ -193,7 +193,7 @@ export function BaccaratGame() {
         <div
           aria-live="polite"
           data-testid="bac-result"
-          className="min-h-8 text-center font-display text-lg font-bold"
+          className="min-h-8 text-center text-lg font-bold"
         >
           {done && (
             <>
@@ -212,15 +212,13 @@ export function BaccaratGame() {
               disabled={dealing}
               onClick={() => add(s)}
               aria-label={`${BAC_SPOT_INFO[s].name}, ${BAC_SPOT_INFO[s].pays}${bets[s] ? `, mise ${formatChips(bets[s])}` : ''}`}
-              className={`relative flex min-h-16 flex-col items-center justify-center rounded-lg border-2 border-ink px-1 text-ink ${SPOT_BG[s]} ${SPOT_LAYOUT[s]} ${done && (outcome.winner === s || (s === 'player-pair' && outcome.playerPair) || (s === 'banker-pair' && outcome.bankerPair)) ? 'ring-4 ring-banana' : ''}`}
+              className={`relative flex min-h-16 flex-col items-center justify-center rounded-lg px-1 text-ink ${SPOT_BG[s]} ${SPOT_LAYOUT[s]} ${done && (outcome.winner === s || (s === 'player-pair' && outcome.playerPair) || (s === 'banker-pair' && outcome.bankerPair)) ? 'ring-4 ring-brass' : ''}`}
             >
-              <span className="font-display text-sm font-bold sm:text-base">
-                {BAC_SPOT_INFO[s].name}
-              </span>
-              <span className="text-xs">{BAC_SPOT_INFO[s].pays}</span>
+              <span className="text-sm font-bold sm:text-base">{BAC_SPOT_INFO[s].name}</span>
+              <span className="text-sm">{BAC_SPOT_INFO[s].pays}</span>
               {bets[s] ? (
                 <span
-                  className="absolute -right-1.5 -top-1.5 grid h-7 min-w-7 place-items-center rounded-full border-2 border-dashed border-ink bg-banana px-1 text-[10px] font-bold"
+                  className="absolute -right-1.5 -top-1.5 grid h-7 min-w-7 place-items-center rounded-full border-2 border-dashed border-wood bg-brass px-1 text-[11px] font-bold"
                   aria-hidden
                 >
                   {bets[s] >= 1000 ? `${Math.round(bets[s] / 100) / 10}k` : bets[s]}
@@ -238,7 +236,7 @@ export function BaccaratGame() {
             {road.map((w, i) => (
               <li
                 key={i}
-                className={`grid h-7 w-7 place-items-center rounded-full border-2 border-ink text-xs font-bold ${WINNER[w].bg}`}
+                className={`grid h-8 w-8 place-items-center rounded text-sm font-bold ${WINNER[w].bg}`}
                 aria-label={WINNER[w].label}
               >
                 {WINNER[w].short}
@@ -273,7 +271,7 @@ export function BaccaratGame() {
         </button>
         <button
           type="button"
-          className="btn btn-ink ml-auto"
+          className="btn btn-main ml-auto"
           disabled={
             dealing || g.busy || !stake || stake > max || bankerOdd || !!g.me?.responsible?.block
           }

@@ -2,133 +2,158 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Polices auto-hébergées (SIL Open Font License, voir public/fonts/glsc/OFL.txt) */
+/* Police auto-hébergée (SIL Open Font License, voir public/fonts/glsc/OFL.txt) */
 @font-face {
-  font-family: 'Fredoka';
+  font-family: 'Onest';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 100 900;
   font-display: swap;
-  src: url(/fonts/glsc/fredoka-latin-500-normal.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Fredoka';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(/fonts/glsc/fredoka-latin-600-normal.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Fredoka';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/fonts/glsc/fredoka-latin-700-normal.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(/fonts/glsc/space-grotesk-latin-400-normal.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/fonts/glsc/space-grotesk-latin-500-normal.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(/fonts/glsc/space-grotesk-latin-700-normal.woff2) format('woff2');
+  src: url(/fonts/glsc/onest-latin-variable.woff2) format('woff2');
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    background: theme('colors.velvet');
   }
   body {
+    @apply bg-velvet font-sans text-paper antialiased;
     min-height: 100dvh;
     overflow-x: hidden;
-  }
-  body {
-    @apply bg-cream font-sans text-ink antialiased;
-    background-image: radial-gradient(rgba(17, 17, 17, 0.09) 1.2px, transparent 1.2px);
-    background-size: 22px 22px;
   }
   h1,
   h2,
   h3 {
-    @apply font-display font-bold;
+    @apply font-extrabold leading-tight tracking-tight;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   ::selection {
-    background: #ffd84d;
+    background: theme('colors.brass');
+    color: theme('colors.ink');
   }
 }
 
 @layer components {
-  /* Carte « sticker » : contour noir épais + ombre dure. */
-  .card {
-    @apply rounded-xl border-3 border-ink bg-white shadow-pop;
+  /* Le texte suit le fond : encre sur les papiers clairs, crème sur le velours et le feutre. */
+  .bg-paper,
+  .bg-white,
+  .bg-sand,
+  .bg-brass,
+  .bg-gain,
+  .bg-loss,
+  .bg-mist {
+    @apply text-ink;
   }
+  .bg-velvet,
+  .bg-velvet-deep,
+  .bg-plum,
+  .bg-felt,
+  .bg-felt-dark,
+  .bg-ink,
+  .bg-brick {
+    @apply text-paper;
+  }
+
+  /* Feuille de papier posée dans la salle ; une feuille dans une feuille prend la teinte du dessous. */
+  .card,
   .card-sm {
-    @apply rounded-xl border-3 border-ink bg-white shadow-pop-sm;
+    @apply rounded-md bg-paper text-ink;
   }
+  :where(.card) .card-sm {
+    @apply bg-sand;
+  }
+
   .btn {
-    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl border-3 border-ink bg-white px-4 py-2 font-display font-bold shadow-pop-sm transition;
-    @apply hover:-translate-y-px hover:shadow-pop active:translate-x-0.5 active:translate-y-0.5 active:shadow-none;
-    @apply disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-pop-sm;
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-[5px] bg-sand px-4 py-2 font-bold text-ink;
+    transition: background-color 0.12s;
   }
-  .btn-ink {
-    @apply bg-ink text-white;
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) {
+      background-color: #fff;
+    }
   }
-  .btn-banana {
-    @apply bg-banana;
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
   }
-  .btn-coral {
-    @apply bg-coral;
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
   }
-  .btn-mint {
-    @apply bg-mint;
+  :where(.card .card-sm) .btn {
+    @apply bg-paper;
   }
-  .btn-sky {
-    @apply bg-sky;
+  /* L'action principale d'un écran. */
+  .btn.btn-main,
+  .btn.btn-danger {
+    @apply bg-brick text-white;
   }
-  .btn-lilac {
-    @apply bg-lilac;
+  @media (hover: hover) {
+    .btn.btn-main:hover:not(:disabled),
+    .btn.btn-danger:hover:not(:disabled) {
+      background-color: #a93020;
+    }
   }
-  /* Étiquette inclinée, comme les pastilles de glsc.fr. */
-  .pill {
-    @apply inline-block -rotate-2 rounded-full border-3 border-ink bg-sky px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide shadow-pop-sm;
+  /* Choix retenu, ou petit plus à saisir. */
+  .btn.btn-on,
+  .btn.btn-brass {
+    @apply bg-brass text-ink;
   }
+  @media (hover: hover) {
+    .btn.btn-brass:hover:not(:disabled) {
+      background-color: #ffd373;
+    }
+  }
+  /* Bouton discret, posé sur le velours. */
+  .btn.btn-dark {
+    @apply bg-plum text-paper;
+  }
+  @media (hover: hover) {
+    .btn.btn-dark:hover:not(:disabled, [aria-current='page']) {
+      background-color: #573959;
+    }
+  }
+  .btn.btn-dark[aria-current='page'] {
+    @apply bg-brass text-ink;
+  }
+
   .field {
-    @apply w-full rounded-xl border-3 border-ink bg-white px-3 py-2 font-medium outline-none placeholder:text-ink/50 focus:shadow-pop-sm;
+    @apply min-h-11 w-full rounded-[5px] bg-white px-3 py-2 font-medium text-ink placeholder:text-ink/60;
+    box-shadow: inset 0 0 0 2px #cbb98d;
   }
-  /* Titre avec surlignage corail, signature visuelle de glsc.fr. */
-  .hl {
-    background: linear-gradient(transparent 62%, #ff9478 62%);
-  }
-  .tab {
-    @apply flex-1 rounded-lg border-3 border-transparent px-2 py-1 font-display text-sm font-bold;
-  }
-  .tab-on {
-    @apply border-ink bg-banana shadow-pop-sm;
-  }
-  /* Tapis de jeu : feutre vert, contour noir, léger motif. */
+
+  /* Table de jeu : feutre et rebord en bois. */
   .felt {
-    @apply rounded-2xl border-3 border-ink bg-felt text-white shadow-pop;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1.5px, transparent 1.5px);
-    background-size: 18px 18px;
+    @apply rounded-[22px] text-paper;
+    border: 8px solid theme('colors.wood');
+    background: #1a6a50;
+  }
+  @media (min-width: 640px) {
+    .felt {
+      border-width: 12px;
+      border-radius: 34px;
+    }
   }
 }
 
-/* Focus clavier toujours visible (WCAG 2.4.7). */
+/* Focus clavier toujours visible (WCAG 2.4.7), sur le velours comme sur le papier. */
 :focus-visible {
-  outline: 3px solid #111;
+  outline: 3px solid theme('colors.brass');
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px theme('colors.ink');
+}
+
+/* Le chat croupier cligne des yeux, la lampe ne bouge pas : la salle reste calme. */
+.wink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wink 0.35s 1.2s;
+}
+@keyframes wink {
+  50% {
+    transform: scaleY(0.05);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -14,7 +14,6 @@ import {
   type PkHand,
   type PokerView,
 } from '@casino/shared';
-import { Bot } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { request } from '@/lib/api';
 import { formatChips } from '@/lib/format';
@@ -196,8 +195,7 @@ export function PokerPractice({
   const myResult = hand && done ? hand.won[ME]! - (hand.seats[ME]?.total ?? 0) : null;
   return (
     <div className="flex flex-col gap-3" data-testid="practice">
-      <p className="card-sm flex items-center gap-2 bg-lilac p-3 font-medium">
-        <Bot className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />
+      <p className="card-sm flex items-center gap-2 bg-mist p-3 font-medium">
         Entraînement contre 3 robots : une main par partie gratuite, jetons fictifs.
       </p>
       <PokerFelt
@@ -206,7 +204,7 @@ export function PokerPractice({
         myCards={hand?.seats[ME]?.hole ?? null}
         reduced={reduced}
       />
-      <div aria-live="polite" className="min-h-8 text-center font-display text-lg font-bold">
+      <div aria-live="polite" className="min-h-8 text-center text-lg font-bold">
         {hand && done && myResult !== null
           ? myResult > 0
             ? `Tu gagnes ${formatChips(myResult)} !`
@@ -223,7 +221,7 @@ export function PokerPractice({
         done && (
           <button
             type="button"
-            className="btn btn-ink"
+            className="btn btn-main"
             disabled={busy || !trainingLeft}
             onClick={() => void deal()}
           >
