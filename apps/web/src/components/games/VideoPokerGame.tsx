@@ -8,7 +8,6 @@ import {
   type VpBet,
   type VpView,
 } from '@casino/shared';
-import { Lightbulb } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { GameFrame } from '@/components/game/GameFrame';
 import { PlayingCard, cardName } from '@/components/game/PlayingCard';
@@ -132,94 +131,91 @@ export function VideoPokerGame() {
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
 
-      <div className="card-sm overflow-x-auto bg-white p-2">
-        <table className="w-full text-sm">
-          <caption className="sr-only">Table des gains pour une mise de {bet}</caption>
-          <thead>
-            <tr className="text-left">
-              <th scope="col">Main</th>
-              <th scope="col" className="text-right">
-                Gain (mise {formatChips(bet)})
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {VP_HANDS.map((h) => (
-              <tr
-                key={h.id}
-                className={`border-t-2 border-ink/10 ${result === h.id ? 'bg-banana font-bold' : ''}`}
-              >
-                <th scope="row" className="py-0.5 text-left font-medium">
-                  {h.name}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+        <div className="card-sm overflow-x-auto p-4 lg:order-2">
+          <table className="w-full text-sm">
+            <caption className="sr-only">Table des gains pour une mise de {bet}</caption>
+            <thead>
+              <tr className="text-left">
+                <th scope="col">Main</th>
+                <th scope="col" className="text-right">
+                  Gain (mise {formatChips(bet)})
                 </th>
-                <td className="text-right font-bold">{formatChips(h.pay * (view?.bet ?? bet))}</td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="felt flex flex-col items-center gap-3 overflow-hidden p-3 sm:p-5">
-        <div
-          role="group"
-          aria-label="Tes cartes"
-          className="grid w-full max-w-xl grid-cols-5 gap-1.5 sm:gap-3"
-        >
-          {(view?.hand ?? [null, null, null, null, null]).map((c, i) => {
-            const isHeld = shownHeld.includes(i);
-            const advised = advice?.hold.includes(i);
-            return (
-              <button
-                key={`${dealKey}-${i}-${c ?? 'x'}`}
-                type="button"
-                disabled={!playing || g.busy}
-                aria-pressed={playing ? isHeld : undefined}
-                aria-label={c ? `${cardName(c)}${isHeld ? ', gardée' : ''}` : 'Carte face cachée'}
-                onClick={() => toggle(i)}
-                className="flex flex-col items-center gap-1 disabled:cursor-default"
-              >
-                <span
-                  className={`transition-transform ${isHeld && playing ? '-translate-y-2' : ''}`}
+            </thead>
+            <tbody>
+              {VP_HANDS.map((h) => (
+                <tr
+                  key={h.id}
+                  className={`border-t-2 border-ink/10 ${result === h.id ? 'bg-brass font-bold' : ''}`}
                 >
-                  <PlayingCard
-                    card={c}
-                    animate={!reduced && !!c && !(round?.done && view?.held?.includes(i))}
-                    delay={i * 60}
-                    highlight={!!advised}
-                  />
-                </span>
-                <span
-                  className={`rounded-full border-2 px-2 text-xs font-bold ${
-                    isHeld ? 'border-ink bg-banana text-ink' : 'border-transparent'
-                  }`}
-                  aria-hidden
-                >
-                  {isHeld ? 'Gardée' : ' '}
-                </span>
-              </button>
-            );
-          })}
+                  <th scope="row" className="py-0.5 text-left font-medium">
+                    {h.name}
+                  </th>
+                  <td className="text-right font-bold">
+                    {formatChips(h.pay * (view?.bet ?? bet))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div aria-live="polite" className="min-h-7 text-center font-display text-lg font-bold">
-          {round?.done
-            ? view?.result
-              ? `${VP_HANDS.find((h) => h.id === view.result)!.name} : ${formatChips(round.payout!)}`
-              : 'Pas de combinaison payante'
-            : playing && view?.dealt
-              ? `Déjà en main : ${VP_HANDS.find((h) => h.id === view.dealt)!.name}`
-              : ''}
+
+        <div className="felt flex flex-col items-center justify-center gap-3 overflow-hidden p-3 pt-5 sm:p-5">
+          <div
+            role="group"
+            aria-label="Tes cartes"
+            className="grid w-full max-w-xl grid-cols-5 gap-1.5 sm:gap-3"
+          >
+            {(view?.hand ?? [null, null, null, null, null]).map((c, i) => {
+              const isHeld = shownHeld.includes(i);
+              const advised = advice?.hold.includes(i);
+              return (
+                <button
+                  key={`${dealKey}-${i}-${c ?? 'x'}`}
+                  type="button"
+                  disabled={!playing || g.busy}
+                  aria-pressed={playing ? isHeld : undefined}
+                  aria-label={c ? `${cardName(c)}${isHeld ? ', gardée' : ''}` : 'Carte face cachée'}
+                  onClick={() => toggle(i)}
+                  className="flex flex-col items-center gap-1 disabled:cursor-default"
+                >
+                  <span
+                    className={`transition-transform ${isHeld && playing ? '-translate-y-2' : ''}`}
+                  >
+                    <PlayingCard
+                      card={c}
+                      animate={!reduced && !!c && !(round?.done && view?.held?.includes(i))}
+                      delay={i * 60}
+                      highlight={!!advised}
+                    />
+                  </span>
+                  <span
+                    className={`rounded px-2 text-sm font-bold ${isHeld ? 'bg-brass' : ''}`}
+                    aria-hidden
+                  >
+                    {isHeld ? 'Gardée' : ' '}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div aria-live="polite" className="min-h-7 text-center text-lg font-bold">
+            {round?.done
+              ? view?.result
+                ? `${VP_HANDS.find((h) => h.id === view.result)!.name} : ${formatChips(round.payout!)}`
+                : 'Pas de combinaison payante'
+              : playing && view?.dealt
+                ? `Déjà en main : ${VP_HANDS.find((h) => h.id === view.dealt)!.name}`
+                : ''}
+          </div>
         </div>
       </div>
 
       {playing ? (
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="btn !min-h-9 !py-1"
-            onClick={showAdvice}
-            disabled={g.busy}
-          >
-            <Lightbulb className="h-4 w-4" strokeWidth={3} aria-hidden /> Conseil
+          <button type="button" className="btn" onClick={showAdvice} disabled={g.busy}>
+            Conseil
           </button>
           {advice && (
             <p className="font-medium" aria-live="polite">
@@ -235,7 +231,7 @@ export function VideoPokerGame() {
           )}
           <button
             type="button"
-            className="btn btn-ink ml-auto min-w-40"
+            className="btn btn-main ml-auto min-w-40"
             disabled={g.busy}
             onClick={() => void draw()}
           >
@@ -245,13 +241,13 @@ export function VideoPokerGame() {
       ) : (
         <div className="flex flex-col gap-2">
           <fieldset className="flex flex-wrap gap-2">
-            <legend className="mb-1 font-display font-bold">Mise</legend>
+            <legend className="mb-1 font-bold">Mise</legend>
             {BETS.filter((b) => b <= INFO.maxBet!).map((b) => (
               <button
                 key={b}
                 type="button"
                 aria-pressed={bet === b}
-                className={`btn !min-h-10 !px-3 !py-1 ${bet === b ? 'btn-ink' : ''}`}
+                className={`btn !px-3 ${bet === b ? 'btn-on' : ''}`}
                 onClick={() => {
                   sfx.chip();
                   setBet(b);
@@ -263,7 +259,7 @@ export function VideoPokerGame() {
           </fieldset>
           <button
             type="button"
-            className="btn btn-ink !min-h-14 text-lg"
+            className="btn btn-main !min-h-14 text-lg"
             disabled={g.busy || bet > g.balance || !!g.me?.responsible?.block}
             onClick={() => void deal()}
           >
@@ -271,7 +267,7 @@ export function VideoPokerGame() {
           </button>
         </div>
       )}
-      <p className="hidden text-xs sm:block">
+      <p className="hidden text-sm sm:block">
         Clavier : 1 à 5 pour garder une carte, Entrée pour tirer.
       </p>
     </GameFrame>

@@ -6,7 +6,6 @@ import {
   type PokerMine,
   type PokerView,
 } from '@casino/shared';
-import { Radio, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useCasino } from '@/components/CasinoProvider';
@@ -186,20 +185,19 @@ export function PokerLiveTable({ tableId, canPlay }: { tableId: string; canPlay:
   return (
     <div className="flex flex-col gap-3">
       <div
-        className={`card-sm flex items-center gap-2 p-3 font-display text-lg font-bold ${
-          myTurn ? 'bg-banana' : 'bg-white'
+        className={`card-sm flex items-center gap-2 p-3 text-lg font-bold ${
+          myTurn ? 'bg-brass' : ''
         }`}
         role="status"
         aria-live="polite"
         data-testid="live-status"
       >
-        <Radio className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />
         <span className="mr-auto">{status}</span>
         {!live.connected && view && <span className="text-sm">reconnexion…</span>}
       </div>
       <TurnBar view={view} now={now} />
       {tourney && (
-        <p className="card-sm bg-white p-2 text-sm font-medium" data-testid="tournament">
+        <p className="card-sm bg-paper p-2 text-sm font-medium" data-testid="tournament">
           Niveau {tourney.level} · blinds {formatChips(view.blinds.small)}/
           {formatChips(view.blinds.big)} · hausse dans{' '}
           {Math.max(0, Math.ceil((tourney.nextLevelAt - now) / 60_000))} min · prix :{' '}
@@ -216,7 +214,7 @@ export function PokerLiveTable({ tableId, canPlay }: { tableId: string; canPlay:
           canSit ? (
             <button
               type="button"
-              className="btn btn-banana !min-h-10 !px-2 text-sm text-ink"
+              className="btn btn-brass !px-2 text-sm text-ink"
               disabled={busy || amount > balance}
               onClick={() => void sit(i)}
               aria-label={`S’asseoir à la place ${i + 1} avec ${formatChips(amount)} jetons`}
@@ -236,7 +234,7 @@ export function PokerLiveTable({ tableId, canPlay }: { tableId: string; canPlay:
           {me_.sittingOut ? (
             <button
               type="button"
-              className="btn btn-banana"
+              className="btn btn-brass"
               disabled={busy}
               onClick={() => void back()}
             >
@@ -268,13 +266,13 @@ export function PokerLiveTable({ tableId, canPlay }: { tableId: string; canPlay:
       )}
 
       {cash && mySeat === null && canPlay && (
-        <div className="card-sm flex flex-col gap-2 bg-white p-3">
+        <div className="card-sm flex flex-col gap-2 bg-paper p-3">
           <label className="flex flex-wrap items-center gap-2 font-bold">
             Cave
             <input
               type="number"
               inputMode="numeric"
-              className="w-32 rounded-lg border-2 border-ink px-2 py-1"
+              className="field !w-32"
               min={cash.min}
               max={cash.max}
               step={view!.blinds.big}
@@ -294,8 +292,8 @@ export function PokerLiveTable({ tableId, canPlay }: { tableId: string; canPlay:
       )}
 
       {tourney && tourney.results.length > 0 && (
-        <section className="card-sm bg-white p-3" aria-labelledby={`res-${tableId}`}>
-          <h3 id={`res-${tableId}`} className="font-display text-lg font-bold">
+        <section className="card-sm bg-paper p-3" aria-labelledby={`res-${tableId}`}>
+          <h3 id={`res-${tableId}`} className="text-lg font-bold">
             Classement
           </h3>
           <ol className="text-sm" data-testid="results">
@@ -311,8 +309,7 @@ export function PokerLiveTable({ tableId, canPlay }: { tableId: string; canPlay:
       )}
 
       {view && (
-        <p className="flex flex-wrap items-center gap-2 text-xs">
-          <ShieldCheck className="h-4 w-4" strokeWidth={3} aria-hidden />
+        <p className="flex flex-wrap items-center gap-2 text-sm">
           Main n° {view.hand}
           {view.serverHash && (
             <>
@@ -348,12 +345,10 @@ function HandHistory({ hand }: { hand: number }) {
   }, [open, hand]);
   return (
     <details
-      className="card-sm bg-white p-3"
+      className="card-sm bg-paper p-3"
       onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
     >
-      <summary className="cursor-pointer font-display text-lg font-bold">
-        Historique de mes mains
-      </summary>
+      <summary className="cursor-pointer text-lg font-bold">Historique de mes mains</summary>
       {!hands ? (
         <p className="mt-2 text-sm">Chargement…</p>
       ) : hands.length === 0 ? (
@@ -382,7 +377,7 @@ function HandHistory({ hand }: { hand: number }) {
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs">
+                <p className="text-sm">
                   {h.actions
                     .map(
                       (a) =>
@@ -391,7 +386,7 @@ function HandHistory({ hand }: { hand: number }) {
                     .join(' · ')}
                 </p>
                 <Link
-                  className="text-xs font-bold underline"
+                  className="text-sm font-bold underline"
                   href={`/verifier?jeu=${h.game}&manche=${h.hand}&serveur=${h.serverSeed}`}
                 >
                   Vérifier la donne

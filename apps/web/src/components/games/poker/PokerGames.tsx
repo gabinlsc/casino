@@ -12,7 +12,6 @@ import {
   type PokerView,
   type SngLobby,
 } from '@casino/shared';
-import { Trophy, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useCasino } from '@/components/CasinoProvider';
 import { GameFrame } from '@/components/game/GameFrame';
@@ -52,7 +51,7 @@ function useLobby(identity: string | null) {
 function ProfileOnly() {
   const { me } = useCasino();
   return (
-    <p className="card-sm bg-banana p-3 font-medium">
+    <p className="card-sm bg-brass p-3 font-medium">
       Le poker se joue entre profils glsc.fr. Tu peux regarder les tables et t’entraîner contre des
       robots ; pour t’asseoir et discuter,{' '}
       {me?.glsc ? (
@@ -131,13 +130,12 @@ export function PokerCashGame() {
                   role="tab"
                   aria-selected={t.id === tableId}
                   className={`card-sm flex min-w-0 flex-col items-start p-2 text-left sm:p-3 ${
-                    t.id === tableId ? 'bg-sky' : 'bg-white'
+                    t.id === tableId ? 'bg-brass' : 'bg-sand'
                   }`}
                   onClick={() => setTableId(t.id)}
                 >
-                  <span className="font-display font-bold sm:text-lg">{t.name}</span>
+                  <span className="font-bold sm:text-lg">{t.name}</span>
                   <span className="flex flex-wrap items-center gap-1 text-sm font-medium">
-                    <Users className="h-4 w-4" strokeWidth={3} aria-hidden />
                     {players}/6
                     <span className="hidden sm:inline">
                       · cave {formatChips(t.minBuyIn)} à {formatChips(t.maxBuyIn)}
@@ -233,11 +231,16 @@ export function PokerSngGame() {
       ) : (
         <>
           {!canPlay && <ProfileOnly />}
-          <section className="card bg-white p-4" aria-labelledby="sng-forming">
+          <section className="card bg-paper p-4" aria-labelledby="sng-forming">
             <h2 id="sng-forming" className="mb-2 flex items-center gap-2 text-2xl">
-              <Trophy className="h-6 w-6" strokeWidth={3} aria-hidden /> Prochain tournoi
+              Prochain tournoi
             </h2>
-            <p className="font-medium" role="status" aria-live="polite" data-testid="sng-status">
+            <p
+              className="mb-3 font-medium"
+              role="status"
+              aria-live="polite"
+              data-testid="sng-status"
+            >
               {!forming
                 ? 'Aucun inscrit pour l’instant : inscris-toi pour lancer le prochain tournoi.'
                 : `${forming.players.length} inscrit${forming.players.length > 1 ? 's' : ''} sur 6 · départ dès que la table est pleine`}
@@ -245,10 +248,7 @@ export function PokerSngGame() {
             {forming && forming.players.length > 0 && (
               <ul className="my-2 flex flex-wrap gap-2" aria-label="Inscrits">
                 {forming.players.map((n, i) => (
-                  <li
-                    key={`${i}-${n}`}
-                    className="rounded-full border-2 border-ink bg-mint px-3 font-bold"
-                  >
+                  <li key={`${i}-${n}`} className="rounded bg-gain px-3 font-bold">
                     {n}
                   </li>
                 ))}
@@ -267,7 +267,7 @@ export function PokerSngGame() {
               ) : (
                 <button
                   type="button"
-                  className="btn btn-banana"
+                  className="btn btn-brass"
                   disabled={busy || blocked || !!mine || (me?.wallet?.balance ?? 0) < SNG_BUY_IN}
                   onClick={() =>
                     void call(`/poker/${POKER_SNG}/register`, { requestId: newRequestId() })
@@ -277,7 +277,7 @@ export function PokerSngGame() {
                 </button>
               ))}
           </section>
-          <section className="card bg-white p-4" aria-labelledby="sng-running">
+          <section className="card bg-paper p-4" aria-labelledby="sng-running">
             <h2 id="sng-running" className="mb-2 text-2xl">
               Tournois en cours
             </h2>
@@ -289,11 +289,7 @@ export function PokerSngGame() {
                       Sit & Go {t.id.slice(-4)} · {t.players} joueur{t.players > 1 ? 's' : ''} ·
                       niveau {t.level}
                     </span>
-                    <button
-                      type="button"
-                      className="btn !min-h-9 !py-1"
-                      onClick={() => setWatching(t.id)}
-                    >
+                    <button type="button" className="btn" onClick={() => setWatching(t.id)}>
                       Regarder
                     </button>
                   </li>

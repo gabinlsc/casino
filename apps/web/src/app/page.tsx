@@ -1,42 +1,23 @@
-import Link from 'next/link';
 import { GameGrid } from '@/components/GameGrid';
 import { HomeHero } from '@/components/HomeHero';
+import { Room } from '@/components/Room';
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-6">
-      <div className="grid items-start gap-6 md:grid-cols-[1.2fr_1fr]">
-        <div className="flex flex-col gap-4">
-          <h1 className="text-4xl leading-tight sm:text-5xl">
-            Le casino <span className="hl">pour le plaisir</span>
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 pb-6 sm:gap-16">
+      <div className="grid items-center gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="flex flex-col gap-3 pt-4 lg:self-end lg:pt-10">
+          <h1 className="text-[clamp(3rem,9vw,5.5rem)] !leading-[0.95] tracking-[-0.045em]">
+            Casino
           </h1>
-          <p className="text-lg font-medium">
-            Machines à sous, roulette, blackjack, poker… Tous les tirages sont vérifiables, toutes
-            les règles publiées.
-          </p>
-          <p className="card-sm bg-banana p-3 font-bold">
-            Jetons 100 % virtuels : ils ne s’achètent pas, ne se retirent pas, ne s’échangent pas et
-            n’ont aucune valeur. Aucun gain réel.
-          </p>
-          <p className="flex flex-wrap gap-2">
-            <Link className="btn btn-banana" href="/classements">
-              Classements
-            </Link>
-            <Link className="btn btn-mint" href="/defis">
-              Défis du jour
-            </Link>
-            <Link className="btn" href="/regles">
-              Les règles
-            </Link>
-            <Link className="btn" href="/verifier">
-              Vérifier une partie
-            </Link>
-            <Link className="btn" href="/jeu-responsable">
-              Jeu responsable
-            </Link>
+          <p className="max-w-[34ch] text-xl leading-snug">
+            Seize jeux, des jetons virtuels qui n’ont aucune valeur, et rien à gagner en vrai.
           </p>
         </div>
-        <HomeHero />
+        <Room className="mx-auto h-auto w-full max-w-md lg:row-span-2 lg:max-w-none lg:self-end" />
+        <div className="lg:self-start">
+          <HomeHero />
+        </div>
       </div>
       <GameGrid />
     </main>

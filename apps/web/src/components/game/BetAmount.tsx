@@ -34,7 +34,7 @@ export function BetAmount({
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-display font-bold">
+      <label htmlFor={id} className="font-bold">
         Mise
       </label>
       <div className="flex gap-1.5">
@@ -45,7 +45,7 @@ export function BetAmount({
           min={1}
           max={top}
           step={1}
-          className="field min-w-0 flex-1 font-display text-lg font-bold"
+          className="field min-w-0 flex-1 text-lg font-bold"
           value={text}
           disabled={disabled}
           onChange={(e) => {

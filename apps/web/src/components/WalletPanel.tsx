@@ -53,13 +53,13 @@ export function WalletPanel() {
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <div className="card-sm bg-banana p-3">
+        <div className="card-sm bg-brass p-3">
           <p className="text-sm font-bold">Solde</p>
-          <p className="font-display text-2xl font-bold">{formatChips(w.balance)}</p>
+          <p className="text-2xl font-bold">{formatChips(w.balance)}</p>
         </div>
         <div className="card-sm p-3">
           <p className="text-sm font-bold">En jeu</p>
-          <p className="font-display text-2xl font-bold">{formatChips(w.inPlay)}</p>
+          <p className="text-2xl font-bold">{formatChips(w.inPlay)}</p>
         </div>
       </div>
 
@@ -72,7 +72,7 @@ export function WalletPanel() {
           <sup>e</sup> jour). Série actuelle : <strong>{w.daily.streak}</strong>.
         </p>
         <button
-          className="btn btn-mint"
+          className="btn btn-brass"
           disabled={busy || w.daily.claimedToday}
           onClick={() => void act(claimDaily, 'Bonus du jour')}
         >
@@ -91,7 +91,7 @@ export function WalletPanel() {
           {formatChips(REFILL_TO)}.
         </p>
         <button
-          className="btn btn-sky"
+          className="btn btn-brass"
           disabled={busy || !w.refill.available}
           onClick={() => void act(claimRefill, 'Renflouement')}
         >
@@ -116,9 +116,9 @@ export function WalletPanel() {
                 <span className="font-bold">{KIND_LABEL[i.kind] ?? i.kind}</span>
                 {i.game && <span> · {i.game}</span>}
                 <br />
-                <span className="text-xs text-ink/70">{formatDateTime(i.at)}</span>
+                <span className="text-sm text-ink/70">{formatDateTime(i.at)}</span>
               </span>
-              <span className={`font-display font-bold ${i.amount > 0 ? 'text-felt-dark' : ''}`}>
+              <span className={`font-bold ${i.amount > 0 ? 'text-felt' : ''}`}>
                 {i.amount > 0 ? '+' : '−'}
                 {formatChips(Math.abs(i.amount))}
               </span>

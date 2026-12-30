@@ -204,3 +204,14 @@ for (const [path, heading] of [
     expect(problems).toEqual([]);
   });
 }
+
+test('page introuvable : le croupier ramène aux jeux', async ({ page }) => {
+  const res = await page.goto('/table-inconnue');
+  expect(res!.status()).toBe(404);
+  await expect(page).toHaveTitle('Page introuvable · Casino');
+  await expect(page.getByRole('heading', { level: 1, name: 'Pas de table ici' })).toBeVisible();
+  expect(await audit(page)).toEqual([]);
+  await expectNoHorizontalScroll(page);
+  await page.getByRole('link', { name: 'Voir les jeux' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Casino' })).toBeVisible();
+});

@@ -1,9 +1,9 @@
 'use client';
 
 import { gameById, type FairRef } from '@casino/shared';
-import { BookOpen, GraduationCap, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Croupier } from '@/components/Room';
 import { useCasino } from '@/components/CasinoProvider';
 import { formatChips } from '@/lib/format';
 import { openPanel } from '@/lib/panels';
@@ -37,21 +37,23 @@ export function GameFrame({
   const info = gameById(gameId)!;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-4">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-8 pt-3">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-3xl sm:text-4xl">{info.name}</h1>
-        <button className="btn !min-h-9 !py-1" onClick={onTutorial}>
-          <GraduationCap className="h-4 w-4" strokeWidth={3} aria-hidden /> Comment jouer
-        </button>
-        <a className="btn !min-h-9 !py-1" href="#regles">
-          <BookOpen className="h-4 w-4" strokeWidth={3} aria-hidden /> Règles
-        </a>
+        <div className="flex gap-2">
+          <button className="btn btn-dark" onClick={onTutorial}>
+            Comment jouer
+          </button>
+          <a className="btn btn-dark" href="#regles">
+            Règles
+          </a>
+        </div>
       </div>
 
       {!me ? (
-        <div className="card h-64 animate-pulse bg-white" aria-busy="true" />
+        <div className="card h-64 opacity-60" aria-busy="true" />
       ) : !me.user ? (
-        <p className="card bg-banana p-5 font-medium">
+        <p className="card bg-brass p-5 text-lg font-medium">
           Pour jouer, entre d’abord au casino (18 ans et plus) :{' '}
           <Link className="font-bold underline" href="/#entrer">
             c’est par ici
@@ -61,21 +63,21 @@ export function GameFrame({
       ) : (
         <>
           <div
-            className={`card-sm flex flex-wrap items-center gap-3 p-3 ${training ? 'bg-lilac' : 'bg-white'}`}
+            className={`flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md ${training ? 'bg-mist px-4 py-2' : ''}`}
           >
             <p className="mr-auto font-medium">
               {training ? 'Solde d’entraînement' : 'Solde'} :{' '}
-              <strong className="font-display text-xl" data-testid="game-balance">
+              <strong className="text-2xl" data-testid="game-balance">
                 {formatChips(balance)}
               </strong>
               {info.maxBet !== null && (
-                <span className="ml-2 text-sm">· mise max. {formatChips(info.maxBet)}</span>
+                <span className="ml-2 text-sm">mise max. {formatChips(info.maxBet)}</span>
               )}
             </p>
-            <label className="flex items-center gap-2 text-sm font-bold">
+            <label className="flex min-h-11 items-center gap-2.5 font-bold">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-ink"
+                className="h-6 w-6 accent-brass"
                 checked={training}
                 disabled={!training && !trainingLeft}
                 onChange={(e) => onTraining(e.target.checked)}
@@ -92,8 +94,7 @@ export function GameFrame({
           )}
           {children}
           {lastFair && (
-            <p className="flex flex-wrap items-center gap-2 text-xs">
-              <ShieldCheck className="h-4 w-4" strokeWidth={3} aria-hidden />
+            <p className="flex flex-wrap items-center gap-2 text-sm">
               Dernière partie n° {lastFair.nonce}, graine client{' '}
               <span className="font-mono">{lastFair.clientSeed}</span>, empreinte{' '}
               <span className="break-all font-mono">{lastFair.serverHash.slice(0, 16)}…</span>
@@ -105,11 +106,18 @@ export function GameFrame({
         </>
       )}
 
-      <section id="regles" className="card bg-white p-5" aria-labelledby="regles-t">
+      <section
+        id="regles"
+        className="card relative mt-28 max-w-3xl scroll-mt-4 p-5 sm:p-8"
+        aria-labelledby="regles-t"
+      >
+        <Croupier className="absolute bottom-full right-6 h-auto w-32" />
         <h2 id="regles-t" className="mb-3 text-2xl">
           Règles
         </h2>
-        <div className="space-y-2 [&_li]:ml-5 [&_li]:list-disc">{rules}</div>
+        <div className="space-y-3 leading-relaxed [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1">
+          {rules}
+        </div>
         <p className="mt-3 text-sm">
           {info.rtp !== null && info.maxBet !== null ? (
             <>

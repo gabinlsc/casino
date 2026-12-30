@@ -3,7 +3,7 @@
 import { X } from 'lucide-react';
 import { dismissToast, useToasts } from '@/lib/toast';
 
-const TONE = { ok: 'bg-mint', error: 'bg-coral', info: 'bg-sky' } as const;
+const TONE = { ok: 'bg-gain', error: 'bg-loss', info: 'bg-mist' } as const;
 
 export function Toasts() {
   const toasts = useToasts();
@@ -16,11 +16,15 @@ export function Toasts() {
         <div
           key={t.id}
           role={t.kind === 'error' ? 'alert' : 'status'}
-          className={`card-sm pointer-events-auto flex animate-toast items-center gap-3 px-3 py-2 ${TONE[t.kind]}`}
+          className={`card-sm pointer-events-auto flex animate-toast items-center gap-3 px-4 py-2 ${TONE[t.kind]}`}
         >
-          <p className="min-w-0 flex-1 text-sm font-bold">{t.text}</p>
-          <button aria-label="Fermer le message" onClick={() => dismissToast(t.id)}>
-            <X className="h-4 w-4" strokeWidth={3} aria-hidden />
+          <p className="min-w-0 flex-1 font-bold">{t.text}</p>
+          <button
+            className="-my-1 -mr-2 grid h-11 w-11 shrink-0 place-items-center"
+            aria-label="Fermer le message"
+            onClick={() => dismissToast(t.id)}
+          >
+            <X className="h-4 w-4" strokeWidth={2.2} aria-hidden />
           </button>
         </div>
       ))}

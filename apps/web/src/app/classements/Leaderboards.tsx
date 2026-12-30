@@ -8,7 +8,6 @@ import {
   type HitMetric,
   type SeasonView,
 } from '@casino/shared';
-import { Trophy, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useCasino } from '@/components/CasinoProvider';
 import { fetchBoard, fetchSeasons } from '@/lib/api';
@@ -72,16 +71,16 @@ function Rows({
   if (!rows.length)
     return <p className="card-sm p-3 font-medium">Personne n’est encore classé ici.</p>;
   return (
-    <ol className="card flex flex-col divide-y-2 divide-ink/10 p-0" data-testid="board-rows">
+    <ol className="card flex flex-col overflow-hidden" data-testid="board-rows">
       {rows.map((r, i) => {
         const mine = !!me && r.rank === me.rank && r.name === me.name;
         return (
           <li
             key={`${i}-${r.name}`}
-            className={`flex items-center gap-3 px-3 py-2 ${mine ? 'bg-banana' : ''}`}
+            className={`flex items-center gap-3 px-4 py-2.5 odd:bg-sand/50 ${mine ? '!bg-brass' : ''}`}
             aria-current={mine ? 'true' : undefined}
           >
-            <span className="w-8 shrink-0 text-right font-display text-lg font-bold">{r.rank}</span>
+            <span className="w-8 shrink-0 text-right text-lg font-bold">{r.rank}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">
                 {r.name}
@@ -89,7 +88,7 @@ function Rows({
               </span>
               {r.detail && <span className="block text-sm text-ink/80">{r.detail}</span>}
             </span>
-            <span className="shrink-0 font-display font-bold">{text(r.value)}</span>
+            <span className="shrink-0 font-bold">{text(r.value)}</span>
           </li>
         );
       })}
@@ -130,14 +129,13 @@ export function Leaderboards() {
   return (
     <div className="flex flex-col gap-4">
       {me && !isProfile && (
-        <p className="card-sm flex flex-wrap items-center gap-2 bg-sky p-3 font-medium">
-          <UserRound className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />
+        <p className="card-sm flex flex-wrap items-center gap-2 bg-mist p-3 font-medium">
           <span className="min-w-0 flex-1">
             Seuls les profils glsc.fr sont classés. Crée ton profil (gratuit) pour apparaître ici.
           </span>
           {me.glsc && (
             <a
-              className="btn btn-ink"
+              className="btn btn-main"
               href={me.glsc.profileUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -156,7 +154,7 @@ export function Leaderboards() {
             id={`tab-${t.id}`}
             aria-selected={t.id === tab}
             aria-controls="board-panel"
-            className={`btn !min-h-10 !px-3 !py-1 ${t.id === tab ? 'btn-ink' : ''}`}
+            className={`btn !px-3.5 ${t.id === tab ? 'btn-on' : 'btn-dark'}`}
             onClick={() => setTab(t.id)}
           >
             {t.label}
@@ -200,7 +198,7 @@ export function Leaderboards() {
                   type="button"
                   role="radio"
                   aria-checked={metric === m}
-                  className={`btn !min-h-10 !px-3 !py-1 ${metric === m ? 'btn-banana' : ''}`}
+                  className={`btn !px-3 ${metric === m ? 'btn-brass' : ''}`}
                   onClick={() => setMetric(m)}
                 >
                   {l}
@@ -225,7 +223,7 @@ export function Leaderboards() {
           </div>
         )}
 
-        {error && <p className="card-sm bg-coral p-3 font-bold">{error}</p>}
+        {error && <p className="card-sm bg-loss p-3 font-bold">{error}</p>}
 
         {tab === 'palmares' ? (
           !seasons ? (
@@ -252,10 +250,9 @@ export function Leaderboards() {
         ) : (
           <>
             <p
-              className="card-sm flex items-center gap-2 bg-banana p-3 font-bold"
+              className="card-sm flex items-center gap-2 bg-brass p-3 font-bold"
               data-testid="my-rank"
             >
-              <Trophy className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />
               {view.me
                 ? `Ton rang dans cet onglet : ${view.me.rank}${view.me.rank === 1 ? 'er' : 'e'} sur ${view.total} (${valueText(view.board, view.metric, view.me.value)})`
                 : isProfile

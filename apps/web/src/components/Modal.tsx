@@ -14,7 +14,7 @@ export function Modal({
   title,
   onClose,
   children,
-  tone = 'bg-white',
+  tone = '',
 }: {
   title: string;
   onClose: () => void;
@@ -49,7 +49,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-ink/40 p-3 sm:items-center"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-velvet-deep/85 p-3 sm:items-center"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -63,15 +63,15 @@ export function Modal({
         onKeyDown={trap}
         className={`card flex max-h-[88dvh] w-full max-w-lg animate-modal flex-col outline-none ${tone}`}
       >
-        <div className="flex items-center gap-3 border-b-3 border-ink px-4 py-3">
-          <h2 id={id} className="flex-1 text-xl">
+        <div className="flex items-center gap-3 px-5 pb-1 pt-4">
+          <h2 id={id} className="flex-1 text-2xl">
             {title}
           </h2>
-          <button className="btn !min-h-9 !px-2 !py-1" onClick={onClose} aria-label="Fermer">
-            <X className="h-4 w-4" strokeWidth={3} />
+          <button className="btn !px-3" onClick={onClose} aria-label="Fermer">
+            <X className="h-5 w-5" strokeWidth={2.2} />
           </button>
         </div>
-        <div className="flex flex-col gap-4 overflow-y-auto p-4">{children}</div>
+        <div className="flex flex-col gap-4 overflow-y-auto p-5 pt-3">{children}</div>
       </div>
     </div>
   );

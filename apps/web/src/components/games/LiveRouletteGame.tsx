@@ -10,7 +10,6 @@ import {
   type LiveRouletteMine,
   type LiveRouletteView,
 } from '@casino/shared';
-import { Radio, ShieldCheck, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useCasino } from '@/components/CasinoProvider';
@@ -229,7 +228,7 @@ export function LiveRouletteGame() {
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
       {!canPlay && (
-        <p className="card-sm bg-banana p-3 font-medium">
+        <p className="card-sm bg-brass p-3 font-medium">
           Les tables en direct sont réservées aux profils glsc.fr. Tu peux regarder la partie ; pour
           miser et discuter,{' '}
           {me?.glsc ? (
@@ -242,27 +241,23 @@ export function LiveRouletteGame() {
           puis reviens ici.
         </p>
       )}
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,11fr)] lg:gap-6">
         <div className="flex flex-col gap-3">
           <div
-            className={`card-sm flex items-center gap-2 p-3 font-display text-lg font-bold ${
-              bettingOpen ? 'bg-mint' : landed ? 'bg-banana' : 'bg-white'
+            className={`card-sm flex items-center gap-2 p-4 text-lg font-bold ${
+              bettingOpen ? 'bg-gain' : landed ? 'bg-brass' : ''
             }`}
             role="status"
             aria-live="polite"
             data-testid="live-status"
           >
-            <Radio className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />
             <span className="mr-auto">{status}</span>
             {!live.connected && view && <span className="text-sm">reconnexion…</span>}
           </div>
           {bettingOpen && (
-            <div
-              className="h-2 overflow-hidden rounded-full border-2 border-ink bg-white"
-              aria-hidden
-            >
+            <div className="h-2.5 overflow-hidden rounded-full bg-plum" aria-hidden>
               <div
-                className="h-full bg-ink transition-[width] duration-200"
+                className="h-full bg-brass transition-[width] duration-200"
                 style={{
                   width: `${Math.min(100, ((view.endsAt - now) / ROULETTE_LIVE_BET_MS) * 100)}%`,
                 }}
@@ -279,8 +274,8 @@ export function LiveRouletteGame() {
           <div aria-live="polite" className="min-h-14">
             {landed && placed && (
               <p
-                className={`card-sm p-3 text-center font-display text-lg font-bold ${
-                  (myPayout ?? 0) > 0 ? 'bg-mint' : 'bg-white'
+                className={`card-sm p-3 text-center text-lg font-bold ${
+                  (myPayout ?? 0) > 0 ? 'bg-gain' : ''
                 }`}
               >
                 {placed.training ? 'Entraînement · ' : ''}
@@ -293,12 +288,12 @@ export function LiveRouletteGame() {
           <RouletteHistory history={history} />
           <section aria-labelledby="players-t">
             <h2 id="players-t" className="mb-1 flex items-center gap-1 text-sm font-bold">
-              <Users className="h-4 w-4" strokeWidth={3} aria-hidden /> Mises de la table
+              Mises de la table
             </h2>
             {view?.players.length ? (
               <ul className="flex flex-wrap gap-1 text-sm">
                 {view.players.map((p, i) => (
-                  <li key={i} className="card-sm bg-white px-2 py-1">
+                  <li key={i} className="card-sm bg-paper px-2 py-1">
                     {p.name} · {formatChips(p.total)}
                   </li>
                 ))}
@@ -308,8 +303,7 @@ export function LiveRouletteGame() {
             )}
           </section>
           {view && (
-            <p className="flex flex-wrap items-center gap-2 text-xs">
-              <ShieldCheck className="h-4 w-4" strokeWidth={3} aria-hidden />
+            <p className="flex flex-wrap items-center gap-2 text-sm">
               Manche n° {view.round}, empreinte{' '}
               <span className="break-all font-mono">{view.serverHash.slice(0, 16)}…</span>
               {previous && (
@@ -359,7 +353,7 @@ export function LiveRouletteGame() {
             </button>
             <button
               type="button"
-              className="btn btn-ink ml-auto"
+              className="btn btn-main ml-auto"
               disabled={
                 !canPlay ||
                 !bettingOpen ||

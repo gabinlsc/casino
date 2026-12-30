@@ -119,7 +119,7 @@ export function RouletteGame() {
       rules={<RouletteRules />}
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-cols-[minmax(0,5fr)_minmax(0,11fr)] lg:gap-6">
         <div className="flex flex-col gap-3">
           <div className="felt scroll-mt-4 p-4" ref={wheelBox}>
             <RouletteWheel
@@ -131,8 +131,8 @@ export function RouletteGame() {
           <div aria-live="polite" className="min-h-14">
             {result && (
               <p
-                className={`card-sm p-3 text-center font-display text-lg font-bold ${
-                  result.payout > 0 ? 'bg-mint' : 'bg-white'
+                className={`card-sm p-3 text-center text-lg font-bold ${
+                  result.payout > 0 ? 'bg-gain' : ''
                 }`}
               >
                 {result.pocket} {pocketColor(result.pocket)} ·{' '}
@@ -183,7 +183,7 @@ export function RouletteGame() {
             </button>
             <button
               type="button"
-              className="btn btn-ink ml-auto"
+              className="btn btn-main ml-auto"
               disabled={spinning || g.busy || !stake || stake > max || !!g.me?.responsible?.block}
               onClick={() => void launch()}
             >

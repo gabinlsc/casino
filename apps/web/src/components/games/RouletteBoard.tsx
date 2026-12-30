@@ -1,7 +1,7 @@
 'use client';
 
 import { RED_NUMBERS, ROULETTE_BETS } from '@casino/shared';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { formatChips } from '@/lib/format';
 
 export const keyOf = (label: string) => ROULETTE_BETS.find((b) => b.label === label)!.key;
@@ -61,23 +61,32 @@ export function RouletteBoard({
   const all: Bets = { ...placed };
   for (const [k, v] of Object.entries(bets)) all[k] = (all[k] ?? 0) + v;
   const add = onAdd;
-  const cell = (key: string, label: string, aria: string, cls: string) => (
+  // `col`, `row` : place sur le tapis couché des grands écrans (sur téléphone, le tapis est debout).
+  const cell = (
+    key: string,
+    label: string,
+    aria: string,
+    cls: string,
+    col: string,
+    row: string,
+  ) => (
     <button
       key={key}
       type="button"
       onClick={() => add(key)}
       disabled={disabled}
+      style={{ '--col': col, '--row': row } as CSSProperties}
       aria-label={`${aria}${all[key] ? `, mise ${formatChips(all[key])}` : ''}`}
-      className={`relative min-h-10 rounded-md border-2 border-ink font-display text-sm font-bold ${cls} ${
+      className={`relative min-h-11 rounded text-sm lg:[grid-column:var(--col)] lg:[grid-row:var(--row)] font-bold ${cls} ${
         pocket !== null && ROULETTE_BETS.find((b) => b.key === key)?.numbers.includes(pocket)
-          ? 'ring-4 ring-banana'
+          ? 'ring-4 ring-brass'
           : ''
       }`}
     >
       {label}
       {all[key] ? (
         <span
-          className={`absolute -right-1.5 -top-1.5 z-10 grid h-6 min-w-6 place-items-center rounded-full border-2 border-dashed border-ink bg-banana px-1 text-[10px] text-ink`}
+          className={`absolute -right-1.5 -top-1.5 z-10 grid h-6 min-w-6 place-items-center rounded-full border-2 border-dashed border-wood bg-brass px-1 text-[11px] text-ink`}
           aria-hidden
         >
           {all[key] >= 1000 ? `${Math.round(all[key] / 100) / 10}k` : all[key]}
@@ -88,34 +97,53 @@ export function RouletteBoard({
 
   return (
     <>
-      <div className="felt grid grid-cols-3 gap-1 p-2" role="group" aria-label="Tapis">
-        {cell(keyOf('Plein 0'), '0', 'Plein 0', 'col-span-3 bg-felt-dark text-white')}
+      <div
+        className="felt grid grid-cols-3 gap-1 p-2 lg:grid-cols-[repeat(14,minmax(0,1fr))] lg:auto-rows-[52px] lg:p-3"
+        role="group"
+        aria-label="Tapis"
+      >
+        {cell(
+          keyOf('Plein 0'),
+          '0',
+          'Plein 0',
+          'col-span-3 bg-felt-dark text-white',
+          '1',
+          '1 / span 3',
+        )}
         {Array.from({ length: 36 }, (_, i) => i + 1).map((n) =>
           cell(
             String(n),
             String(n),
             `Plein ${n} ${RED_NUMBERS.has(n) ? 'rouge' : 'noir'}`,
-            RED_NUMBERS.has(n) ? 'bg-[#C0392B] text-white' : 'bg-ink text-white',
+            RED_NUMBERS.has(n) ? 'bg-brick text-white' : 'bg-ink text-white',
+            String(1 + Math.ceil(n / 3)),
+            String(3 - ((n - 1) % 3)),
           ),
         )}
-        {OUTSIDE.columns.map((c) => cell(c.key, c.label, c.aria, 'bg-felt-dark text-white'))}
-        {OUTSIDE.dozens.map((c) => cell(c.key, c.label, c.aria, 'bg-felt-dark text-white'))}
-        {OUTSIDE.evens.map((c) =>
+        {OUTSIDE.columns.map((c, i) =>
+          cell(c.key, c.label, c.aria, 'bg-felt-dark text-white', '14', String(3 - i)),
+        )}
+        {OUTSIDE.dozens.map((c, i) =>
+          cell(c.key, c.label, c.aria, 'bg-felt-dark text-white', `${2 + 4 * i} / span 4`, '4'),
+        )}
+        {OUTSIDE.evens.map((c, i) =>
           cell(
             c.key,
             c.label,
             c.aria,
             c.label === 'Rouge'
-              ? 'bg-[#C0392B] text-white'
+              ? 'bg-brick text-white'
               : c.label === 'Noir'
                 ? 'bg-ink text-white'
                 : 'bg-felt-dark text-white',
+            `${2 + 2 * i} / span 2`,
+            '5',
           ),
         )}
       </div>
 
-      <details className="card-sm bg-white p-3">
-        <summary className="cursor-pointer font-display font-bold">Mises spéciales</summary>
+      <details className="card-sm px-4 py-1">
+        <summary className="cursor-pointer py-2.5 font-bold">Mises spéciales</summary>
         <div className="mt-2 flex flex-col gap-2">
           <label htmlFor="rs-kind" className="text-sm font-medium">
             Type
@@ -187,8 +215,8 @@ export function RouletteHistory({ history }: { history: number[] }) {
         {history.map((n, i) => (
           <li
             key={i}
-            className={`grid h-8 w-8 place-items-center rounded-full border-2 border-ink text-xs font-bold text-white ${
-              n === 0 ? 'bg-felt-dark' : RED_NUMBERS.has(n) ? 'bg-[#C0392B]' : 'bg-ink'
+            className={`grid h-8 w-8 place-items-center rounded text-sm font-bold text-white ${
+              n === 0 ? 'bg-felt-dark' : RED_NUMBERS.has(n) ? 'bg-brick' : 'bg-ink'
             }`}
           >
             {n}

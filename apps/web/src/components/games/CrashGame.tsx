@@ -17,6 +17,7 @@ import { GameFrame } from '@/components/game/GameFrame';
 import { Tutorial, useTutorial } from '@/components/game/Tutorial';
 import { formatChips } from '@/lib/format';
 import { useStepGame } from '@/lib/game';
+import { SymbolIcon } from './slot-symbols';
 import { useReducedMotion } from '@/lib/reduced-motion';
 import { sfx } from '@/lib/sound';
 
@@ -41,8 +42,8 @@ function Curve({ ms, m, crashed }: { ms: number; m: number; crashed: boolean }) 
     <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto w-full max-w-xl" aria-hidden>
       {ticks.map((v) => (
         <g key={v}>
-          <line x1={28} x2={W - 6} y1={py(v)} y2={py(v)} stroke="#FFFDF0" strokeOpacity={0.2} />
-          <text x={2} y={py(v) + 4} fontSize={10} fill="#FFFDF0" fontWeight="700">
+          <line x1={28} x2={W - 6} y1={py(v)} y2={py(v)} stroke="#FBF5E8" strokeOpacity={0.2} />
+          <text x={2} y={py(v) + 4} fontSize={10} fill="#FBF5E8" fontWeight="700">
             ×{v.toLocaleString('fr-FR')}
           </text>
         </g>
@@ -50,19 +51,18 @@ function Curve({ ms, m, crashed }: { ms: number; m: number; crashed: boolean }) 
       <polyline
         points={pts.join(' ')}
         fill="none"
-        stroke={crashed ? '#FF9478' : '#7BE0AD'}
+        stroke={crashed ? '#F08A6E' : '#EFBE4F'}
         strokeWidth={4}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle
-        cx={head[0]}
-        cy={head[1]}
-        r={7}
-        fill={crashed ? '#FF9478' : '#FFD84D'}
-        stroke="#111"
-        strokeWidth={2}
-      />
+      {crashed ? (
+        <circle cx={head[0]} cy={head[1]} r={7} fill="#F08A6E" />
+      ) : (
+        <svg x={head[0]! - 8} y={head[1]! - 20} width={28} height={28} viewBox="0 0 48 48">
+          <SymbolIcon id="fusee" className="" />
+        </svg>
+      )}
     </svg>
   );
 }
@@ -190,19 +190,19 @@ export function CrashGame() {
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
 
-      <div className="card relative flex flex-col gap-2 overflow-hidden bg-ink p-3 text-white sm:p-5">
+      <div className="relative flex flex-col gap-2 overflow-hidden rounded-[22px] border-8 border-wood bg-ink p-3 sm:rounded-[34px] sm:border-[12px] sm:p-5">
         {!reduced && round && <Curve ms={elapsed} m={shown} crashed={crashed} />}
         <div
           className={`${!reduced && round ? 'absolute left-1/2 top-6 -translate-x-1/2' : 'py-6'} text-center`}
         >
           <p
-            className={`font-display text-5xl font-bold sm:text-6xl ${crashed ? 'text-coral' : ''}`}
+            className={`text-5xl font-bold sm:text-6xl ${crashed ? 'text-[#F79C83]' : ''}`}
             data-testid="crash-multiplier"
             aria-hidden
           >
             {round ? x(round.done && crashed ? crash : shown) : '×1,00'}
           </p>
-          {crashed && <p className="font-display text-xl font-bold text-coral">Crash !</p>}
+          {crashed && <p className="text-xl font-bold text-[#F79C83]">Crash !</p>}
         </div>
         <p aria-live="polite" data-testid="crash-result" className="min-h-7 text-center font-bold">
           {result ?? (flying && view?.auto ? `Encaissement automatique à ${x(view.auto)}` : '')}
@@ -212,7 +212,7 @@ export function CrashGame() {
       {flying ? (
         <button
           type="button"
-          className="btn btn-banana !min-h-16 text-xl"
+          className="btn btn-main !min-h-16 text-xl"
           disabled={g.busy || live < CRASH_MIN_CASHOUT}
           onClick={() => void cashout()}
         >
@@ -222,10 +222,10 @@ export function CrashGame() {
         <>
           <BetAmount value={amount} onChange={setAmount} max={Math.min(INFO.maxBet!, g.balance)} />
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex items-center gap-2 font-bold">
+            <label className="flex min-h-11 items-center gap-2.5 font-bold">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-ink"
+                className="h-6 w-6 accent-brass"
                 checked={autoOn}
                 onChange={(e) => setAutoOn(e.target.checked)}
               />
@@ -252,7 +252,7 @@ export function CrashGame() {
           </div>
           <button
             type="button"
-            className="btn btn-ink !min-h-14 text-lg"
+            className="btn btn-main !min-h-14 text-lg"
             disabled={
               g.busy ||
               amount > Math.min(INFO.maxBet!, g.balance) ||
@@ -273,7 +273,7 @@ export function CrashGame() {
             {history.map((c, i) => (
               <li
                 key={i}
-                className={`rounded-full border-2 border-ink px-2 text-xs font-bold ${c >= 200 ? 'bg-mint' : 'bg-coral'}`}
+                className={`rounded px-2 py-0.5 text-sm font-bold ${c >= 200 ? 'bg-gain' : 'bg-loss'}`}
               >
                 {x(c)}
               </li>

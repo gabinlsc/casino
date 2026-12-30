@@ -119,12 +119,12 @@ export function DiceGame() {
     >
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
 
-      <div className="card flex flex-col gap-4 bg-lilac p-4 sm:p-6">
+      <div className="felt flex flex-col gap-4 p-4 sm:p-6">
         <div
           aria-live="polite"
           data-testid="dice-result"
-          className={`mx-auto grid min-h-24 min-w-48 place-items-center rounded-2xl border-3 border-ink px-6 font-display text-6xl font-bold shadow-pop ${
-            !rolling && last ? (last.o.win ? 'bg-mint' : 'bg-coral') : 'bg-white'
+          className={`mx-auto grid min-h-24 min-w-48 place-items-center rounded-xl px-6 text-6xl font-extrabold ${
+            !rolling && last ? (last.o.win ? 'bg-gain' : 'bg-loss') : 'bg-paper'
           }`}
         >
           <span aria-hidden={rolling}>{shownRoll === null ? '–' : hundredths(shownRoll)}</span>
@@ -144,19 +144,19 @@ export function DiceGame() {
 
         {/* Piste 0 → 100 : zone gagnante en vert, curseur du dernier tirage. */}
         <div className="relative px-1" aria-hidden>
-          <div className="relative h-5 overflow-hidden rounded-full border-3 border-ink bg-coral">
+          <div className="relative h-5 overflow-hidden rounded bg-[#E58C78]">
             <div
-              className="absolute inset-y-0 bg-mint"
+              className="absolute inset-y-0 bg-[#7FD09E]"
               style={{ left: pct(winLeft), width: pct(winWidth) }}
             />
           </div>
           {shownRoll !== null && (
             <div
-              className={`absolute -top-2 h-9 w-1.5 -translate-x-1/2 rounded-full bg-ink ${reduced ? '' : 'transition-[left] duration-100'}`}
+              className={`absolute -top-2 h-9 w-1.5 -translate-x-1/2 rounded-full bg-brass ${reduced ? '' : 'transition-[left] duration-100'}`}
               style={{ left: `calc(0.25rem + (100% - 0.5rem) * ${shownRoll / DICE_SIDES})` }}
             />
           )}
-          <div className="mt-1 flex justify-between text-xs font-bold">
+          <div className="mt-1 flex justify-between text-sm font-bold">
             <span>0</span>
             <span>25</span>
             <span>50</span>
@@ -166,7 +166,7 @@ export function DiceGame() {
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="dice-chance" className="font-display font-bold">
+          <label htmlFor="dice-chance" className="font-bold">
             Chance de gagner : {hundredths(chance)} % · gain {multiplierText(chance)}
           </label>
           <input
@@ -179,11 +179,11 @@ export function DiceGame() {
             disabled={rolling}
             aria-valuetext={`${hundredths(chance)} %`}
             onChange={(e) => setChanceValue(Number(e.target.value))}
-            className="h-8 w-full accent-ink"
+            className="h-11 w-full accent-brass"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
           <label className="flex flex-col gap-1">
             <span className="text-sm font-bold">Chance (%)</span>
             <input
@@ -209,7 +209,7 @@ export function DiceGame() {
                   type="button"
                   aria-pressed={over === o}
                   disabled={rolling}
-                  className={`btn flex-1 whitespace-nowrap !px-2 text-sm sm:text-base ${over === o ? 'btn-ink' : ''}`}
+                  className={`btn flex-1 whitespace-nowrap !px-2 text-sm sm:text-base ${over === o ? 'btn-on' : ''}`}
                   onClick={() => {
                     sfx.click();
                     setOver(o);
@@ -220,7 +220,7 @@ export function DiceGame() {
               ))}
             </div>
           </div>
-          <p className="col-span-2 self-end text-sm font-bold sm:col-span-1">
+          <p className="self-end text-sm font-bold min-[380px]:col-span-2 sm:col-span-1">
             {over ? 'au moins' : 'moins de'} {hundredths(target)} · si je gagne :{' '}
             {formatChips(dicePayout(amount, chance))}
           </p>
@@ -230,7 +230,7 @@ export function DiceGame() {
       <BetAmount value={amount} onChange={setAmount} max={max} disabled={rolling} />
       <button
         type="button"
-        className="btn btn-ink !min-h-14 text-lg"
+        className="btn btn-main !min-h-14 text-lg"
         disabled={rolling || g.busy || amount > max || !!g.me?.responsible?.block}
         onClick={() => void roll()}
       >
@@ -244,7 +244,7 @@ export function DiceGame() {
             {history.map((h, i) => (
               <li
                 key={i}
-                className={`rounded-full border-2 border-ink px-2 text-xs font-bold ${h.win ? 'bg-mint' : 'bg-coral'}`}
+                className={`rounded px-2 py-0.5 text-sm font-bold ${h.win ? 'bg-gain' : 'bg-loss'}`}
               >
                 {hundredths(h.roll)}
                 <span className="sr-only">{h.win ? ', gagné' : ', perdu'}</span>

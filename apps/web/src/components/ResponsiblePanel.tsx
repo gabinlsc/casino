@@ -31,7 +31,7 @@ export function ResponsiblePanel() {
 
   return (
     <>
-      <p className="card-sm bg-banana p-3 text-sm font-medium">
+      <p className="card-sm bg-brass p-3 text-sm font-medium">
         Les jetons n’ont aucune valeur, mais ton temps, si. Ces outils s’appliquent pour de vrai :
         c’est le serveur qui les fait respecter.
       </p>
@@ -40,7 +40,7 @@ export function ResponsiblePanel() {
         <h3 id="r-time" className="text-lg">
           Temps de jeu aujourd’hui
         </h3>
-        <p className="font-display text-2xl font-bold">{formatDuration(r.playedTodaySeconds)}</p>
+        <p className="text-2xl font-bold">{formatDuration(r.playedTodaySeconds)}</p>
         <p className="text-sm">Un rappel s’affiche à chaque heure de jeu.</p>
       </section>
 
@@ -67,7 +67,7 @@ export function ResponsiblePanel() {
             ))}
           </select>
         </label>
-        <p className="text-xs text-ink/70">
+        <p className="text-sm text-ink/70">
           Une limite plus stricte s’applique tout de suite ; l’assouplir ne prend effet qu’après 24
           heures.
         </p>
@@ -89,14 +89,14 @@ export function ResponsiblePanel() {
         {r.pauseUntil ? (
           <p className="font-medium">Pause en cours jusqu’au {formatDateTime(r.pauseUntil)}.</p>
         ) : confirm ? (
-          <div className="card-sm flex flex-col gap-2 bg-peach p-3">
+          <div className="card-sm flex flex-col gap-2 bg-sand p-3">
             <p className="text-sm font-medium">
               Pendant {PAUSE_LABEL[confirm]}, impossible de jouer ou de récupérer un bonus.{' '}
               <strong>La pause ne peut pas être annulée.</strong>
             </p>
             <div className="flex gap-2">
               <button
-                className="btn btn-ink flex-1"
+                className="btn btn-main flex-1"
                 disabled={busy}
                 onClick={() =>
                   void run(() => pause(confirm), `Pause de ${PAUSE_LABEL[confirm]} commencée.`)

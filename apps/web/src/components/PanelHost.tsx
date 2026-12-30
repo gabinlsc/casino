@@ -14,7 +14,7 @@ const PANELS: Record<PanelName, { title: string; tone?: string; body: () => Reac
   account: { title: 'Mon compte', body: () => <AccountPanel /> },
   responsible: { title: 'Jeu responsable', body: () => <ResponsiblePanel /> },
   fair: { title: 'Équité prouvable', body: () => <FairPanel /> },
-  reminder: { title: 'Petit rappel', tone: 'bg-cream', body: () => <ReminderPanel /> },
+  reminder: { title: 'Petit rappel', body: () => <ReminderPanel /> },
 };
 
 /** Affiche la fenêtre ouverte (une seule à la fois) ; Échap la ferme. */

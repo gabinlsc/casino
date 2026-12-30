@@ -12,24 +12,23 @@ import { EntryCard } from './EntryCard';
 export function HomeHero() {
   const { me, setWallet } = useCasino();
   const [busy, setBusy] = useState(false);
-  if (!me) return <div className="card h-48 animate-pulse bg-white" aria-busy="true" />;
+  if (!me) return <div className="card h-48 opacity-60" aria-busy="true" />;
   if (!me.user) return <EntryCard />;
   const w = me.wallet;
   return (
-    <section className="card flex flex-col gap-3 bg-white p-5" aria-labelledby="h-t">
+    <section className="card flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="h-t">
       <h2 id="h-t" className="text-2xl">
         Salut {me.user.name} !
       </h2>
       {w && (
         <>
           <p className="text-lg">
-            Solde : <strong className="font-display text-2xl">{formatChips(w.balance)}</strong>{' '}
-            jetons
+            Solde : <strong className="text-2xl">{formatChips(w.balance)}</strong> jetons
           </p>
           <div className="flex flex-wrap gap-2">
             {!w.daily.claimedToday && (
               <button
-                className="btn btn-mint"
+                className="btn btn-main"
                 disabled={busy || !!me.responsible?.block}
                 onClick={() => {
                   setBusy(true);

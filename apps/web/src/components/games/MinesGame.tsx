@@ -10,14 +10,13 @@ import {
   type MinesBet,
   type MinesView,
 } from '@casino/shared';
-import { Bomb, Gem, Shuffle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { BetAmount } from '@/components/game/BetAmount';
 import { GameFrame } from '@/components/game/GameFrame';
 import { Tutorial, useTutorial } from '@/components/game/Tutorial';
+import { SymbolIcon } from './slot-symbols';
 import { formatChips } from '@/lib/format';
 import { useStepGame } from '@/lib/game';
-import { useReducedMotion } from '@/lib/reduced-motion';
 import { sfx } from '@/lib/sound';
 
 const INFO = gameById('mines')!;
@@ -25,9 +24,17 @@ const QUICK = [1, 3, 5, 10, 24] as const;
 const mult = (m: number) => `×${m.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}`;
 const tileName = (i: number) => `Case ligne ${Math.floor(i / 5) + 1}, colonne ${(i % 5) + 1}`;
 
+const Mine = () => (
+  <svg viewBox="0 0 48 48" className="h-3/5 w-3/5" aria-hidden focusable="false">
+    <path fill="none" stroke="#16213F" strokeWidth="5" strokeLinecap="round" d="M34 16l6-6" />
+    <path fill="#EFBE4F" d="M42 1l1.500 5L48 7l-4 2.500L45 14l-4-3l-4 2l1.500-4.500L36 5h4.500Z" />
+    <circle cx="21" cy="28" r="17" fill="#16213F" />
+    <path fill="#FFF" fillOpacity=".4" d="M10 26a11 11 0 0 1 10-9v4a7 7 0 0 0-6 5Z" />
+  </svg>
+);
+
 export function MinesGame() {
   const g = useStepGame<MinesBet, MinesView>('mines');
-  const reduced = useReducedMotion();
   const [tuto, setTuto] = useTutorial('mines');
   const [amount, setAmount] = useState(10);
   const [mines, setMines] = useState(3);
@@ -116,26 +123,22 @@ export function MinesGame() {
         disabled={!playing || g.busy || isGem}
         aria-label={`${tileName(i)}, ${state}`}
         onClick={() => void reveal(i)}
-        className={`grid aspect-square place-items-center rounded-xl border-3 border-ink transition ${
+        className={`grid aspect-square place-items-center rounded-md transition-colors ${
           hit
-            ? 'bg-coral'
+            ? 'bg-loss'
             : isGem
-              ? 'bg-mint'
+              ? 'bg-gain'
               : shown && isMine
-                ? 'bg-peach'
+                ? 'bg-sand'
                 : shown
-                  ? 'bg-white/60'
-                  : 'bg-white shadow-pop-sm enabled:hover:-translate-y-0.5 enabled:hover:bg-banana'
-        } ${!reduced && isGem ? 'animate-pop' : ''} disabled:cursor-default`}
+                  ? 'bg-sand/50'
+                  : 'bg-sand enabled:hover:bg-brass'
+        } disabled:cursor-default`}
       >
         {shown && isMine ? (
-          <Bomb className="h-1/2 w-1/2" strokeWidth={2.5} aria-hidden />
+          <Mine />
         ) : shown ? (
-          <Gem
-            className={`h-1/2 w-1/2 ${isGem ? '' : 'opacity-40'}`}
-            strokeWidth={2.5}
-            aria-hidden
-          />
+          <SymbolIcon id="diamant" className={`h-3/5 w-3/5 ${isGem ? '' : 'opacity-40'}`} />
         ) : null}
       </button>
     );
@@ -157,7 +160,7 @@ export function MinesGame() {
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,26rem)_1fr]">
-        <div className="card bg-sky p-3 sm:p-4">
+        <div className="felt p-3 sm:p-5">
           <div role="group" aria-label="Grille" className="grid grid-cols-5 gap-1.5 sm:gap-2">
             {Array.from({ length: MINES_TILES }, (_, i) => tile(i))}
           </div>
@@ -167,7 +170,7 @@ export function MinesGame() {
           <p
             aria-live="polite"
             data-testid="mines-result"
-            className="card-sm min-h-12 bg-white p-3 text-center font-display text-lg font-bold"
+            className="card-sm min-h-12 bg-paper p-3 text-center text-lg font-bold"
           >
             {round?.done && view
               ? view.hit !== null
@@ -184,7 +187,7 @@ export function MinesGame() {
             <>
               <button
                 type="button"
-                className="btn btn-banana !min-h-14 text-lg"
+                className="btn btn-main !min-h-14 text-lg"
                 disabled={g.busy || !k}
                 onClick={() => void cashout()}
               >
@@ -192,13 +195,13 @@ export function MinesGame() {
                 {k ? ` · ${formatChips(minesPayoutFor(view!.amount, view!.mines, k))}` : ''}
               </button>
               <button type="button" className="btn" disabled={g.busy} onClick={random}>
-                <Shuffle className="h-4 w-4" strokeWidth={3} aria-hidden /> Case au hasard
+                Case au hasard
               </button>
             </>
           ) : (
             <>
               <div>
-                <label htmlFor="mines-count" className="font-display font-bold">
+                <label htmlFor="mines-count" className="font-bold">
                   Mines
                 </label>
                 <div className="mt-1 flex flex-wrap gap-1.5">
@@ -222,7 +225,7 @@ export function MinesGame() {
                       type="button"
                       aria-pressed={mines === m}
                       aria-label={`${m} mine${m > 1 ? 's' : ''}`}
-                      className={`btn !min-h-10 !px-3 !py-1 ${mines === m ? 'btn-ink' : ''}`}
+                      className={`btn !px-3 ${mines === m ? 'btn-on' : ''}`}
                       onClick={() => {
                         sfx.click();
                         setMines(m);
@@ -240,7 +243,7 @@ export function MinesGame() {
               />
               <button
                 type="button"
-                className="btn btn-ink !min-h-14 text-lg"
+                className="btn btn-main !min-h-14 text-lg"
                 disabled={
                   g.busy || amount > Math.min(INFO.maxBet!, g.balance) || !!g.me?.responsible?.block
                 }
@@ -258,7 +261,7 @@ export function MinesGame() {
                 {history.map((h, i) => (
                   <li
                     key={i}
-                    className={`rounded-full border-2 border-ink px-2 text-xs font-bold ${h.won ? 'bg-mint' : 'bg-coral'}`}
+                    className={`rounded px-2 py-0.5 text-sm font-bold ${h.won ? 'bg-gain' : 'bg-loss'}`}
                   >
                     {h.won ? mult(h.m) : 'mine'}
                   </li>

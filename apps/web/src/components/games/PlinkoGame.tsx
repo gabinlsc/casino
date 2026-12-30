@@ -29,7 +29,7 @@ const W = 400;
 const mult = (m: number) => (m / 100).toLocaleString('fr-FR');
 const pct = (r: number) => `${(r * 100).toLocaleString('fr-FR', { maximumFractionDigits: 4 })} %`;
 const slotColor = (m: number) =>
-  m >= 1_000 ? '#FF9478' : m >= 200 ? '#FFC9A8' : m >= 100 ? '#FFD84D' : '#8FD3FF';
+  m >= 1_000 ? '#F08A6E' : m >= 200 ? '#F6BE94' : m >= 100 ? '#EFBE4F' : '#A9CBEB';
 
 interface Ball {
   id: number;
@@ -73,7 +73,7 @@ function Board({
   const table = PLINKO_TABLES[risk][rows]!;
   const pegR = Math.max(2.2, s * 0.1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden>
+    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto max-h-[560px] w-full" aria-hidden>
       {Array.from({ length: rows }, (_, r) =>
         Array.from({ length: r + 3 }, (_, j) => (
           <circle
@@ -81,7 +81,7 @@ function Board({
             cx={W / 2 + (j - (r + 2) / 2) * s}
             cy={top + r * rowH}
             r={pegR}
-            fill="#FFFDF0"
+            fill="#FBF5E8"
           />
         )),
       )}
@@ -97,8 +97,8 @@ function Board({
               height={s * 0.72}
               rx={s * 0.12}
               fill={slotColor(m)}
-              stroke="#111"
-              strokeWidth={on ? 3 : 1.5}
+              stroke="#FFF"
+              strokeWidth={on ? 3 : 0}
               transform={on ? 'translate(0 3)' : undefined}
             />
             <text
@@ -107,7 +107,7 @@ function Board({
               dominantBaseline="central"
               fontSize={Math.min(13, (s * 0.92) / Math.max(2.4, mult(m).length * 0.62))}
               fontWeight="700"
-              fill="#111"
+              fill="#16213F"
             >
               {mult(m)}
             </text>
@@ -122,8 +122,8 @@ function Board({
             cx={0}
             cy={0}
             r={Math.max(4, s * 0.2)}
-            fill="#FFD84D"
-            stroke="#111"
+            fill="#C23B28"
+            stroke="#FFF"
             strokeWidth="2"
             style={{
               transform: `translate(${p.x}px, ${p.y}px)`,
@@ -250,12 +250,12 @@ export function PlinkoGame() {
       <Tutorial steps={tutorialSteps} open={tuto} onClose={() => setTuto(false)} />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
-        <div className="card flex flex-col gap-2 overflow-hidden bg-ink p-2 sm:p-4">
+        <div className="felt flex flex-col gap-2 overflow-hidden p-2 sm:p-4">
           <Board rows={rows} risk={risk} balls={balls} flash={flash} />
           <p
             aria-live="polite"
             data-testid="plinko-result"
-            className="min-h-7 text-center font-display text-lg font-bold text-white"
+            className="min-h-7 text-center text-lg font-bold text-white"
           >
             {last &&
               `Case ×${mult(last.multiplier)} : ${last.payout > 0 ? `${formatChips(last.payout)} jetons` : 'perdu'}`}
@@ -264,7 +264,7 @@ export function PlinkoGame() {
 
         <div className="flex flex-col gap-3">
           <div>
-            <label htmlFor="plinko-rows" className="font-display font-bold">
+            <label htmlFor="plinko-rows" className="font-bold">
               Rangées : {rows}
             </label>
             <input
@@ -275,11 +275,11 @@ export function PlinkoGame() {
               value={rows}
               disabled={settingsLocked}
               onChange={(e) => setRows(Number(e.target.value))}
-              className="h-8 w-full accent-ink"
+              className="h-11 w-full accent-brass"
             />
           </div>
           <div>
-            <span id="plinko-risk" className="font-display font-bold">
+            <span id="plinko-risk" className="font-bold">
               Risque
             </span>
             <div role="group" aria-labelledby="plinko-risk" className="mt-1 flex gap-1.5">
@@ -293,7 +293,7 @@ export function PlinkoGame() {
                     sfx.click();
                     setRisk(r);
                   }}
-                  className={`btn flex-1 !px-2 ${risk === r ? 'btn-ink' : ''}`}
+                  className={`btn flex-1 !px-2 ${risk === r ? 'btn-on' : ''}`}
                 >
                   {PLINKO_RISK_NAMES[r]}
                 </button>
@@ -307,7 +307,7 @@ export function PlinkoGame() {
           <BetAmount value={amount} onChange={setAmount} max={max} />
           <button
             type="button"
-            className="btn btn-ink !min-h-14 text-lg"
+            className="btn btn-main !min-h-14 text-lg"
             disabled={
               amount > max || dropping || balls.length >= MAX_BALLS || !!g.me?.responsible?.block
             }
@@ -316,7 +316,7 @@ export function PlinkoGame() {
             Lâcher la bille · {formatChips(amount)}
           </button>
           {settingsLocked && (
-            <p className="text-xs">Rangées et risque modifiables quand les billes sont tombées.</p>
+            <p className="text-sm">Rangées et risque modifiables quand les billes sont tombées.</p>
           )}
         </div>
       </div>
@@ -328,7 +328,7 @@ export function PlinkoGame() {
             {history.map((m, i) => (
               <li
                 key={i}
-                className="rounded-full border-2 border-ink px-2 text-xs font-bold"
+                className="rounded px-2 py-0.5 text-sm font-bold text-ink"
                 style={{ background: slotColor(m) }}
               >
                 ×{mult(m)}

@@ -143,7 +143,7 @@ export function Verifier() {
       <div aria-live="polite" className="flex flex-col gap-3">
         {!result && <p>Colle une graine serveur révélée pour lancer le calcul.</p>}
         {result && 'error' in result && (
-          <p role="alert" className="card-sm bg-coral p-3 font-medium">
+          <p role="alert" className="card-sm bg-loss p-3 font-medium">
             {result.error}
           </p>
         )}
@@ -151,11 +151,7 @@ export function Verifier() {
           <>
             <p
               className={`card-sm p-3 font-medium ${
-                result.hashMatches === false
-                  ? 'bg-coral'
-                  : result.hashMatches
-                    ? 'bg-mint'
-                    : 'bg-white'
+                result.hashMatches === false ? 'bg-loss' : result.hashMatches ? 'bg-gain' : ''
               }`}
             >
               {result.hashMatches === null
@@ -167,18 +163,18 @@ export function Verifier() {
             </p>
             <dl className="card-sm flex flex-col gap-2 p-3">
               <div>
-                <dt className="font-display font-bold">Message signé (bloc 0)</dt>
+                <dt className="font-bold">Message signé (bloc 0)</dt>
                 <dd className="break-all font-mono text-sm">
                   {result.clientSeed}:{result.nonce}:0
                 </dd>
               </div>
               <div>
-                <dt className="font-display font-bold">HMAC-SHA256 (bloc 0)</dt>
+                <dt className="font-bold">HMAC-SHA256 (bloc 0)</dt>
                 <dd className="break-all font-mono text-sm">{result.firstBlock}</dd>
               </div>
               {result.lines.map((l) => (
                 <div key={l.label}>
-                  <dt className="font-display font-bold">{l.label}</dt>
+                  <dt className="font-bold">{l.label}</dt>
                   <dd className="break-words font-mono text-sm">{l.value}</dd>
                 </div>
               ))}

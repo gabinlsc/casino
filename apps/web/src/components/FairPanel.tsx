@@ -37,7 +37,7 @@ export function FairPanel() {
       <dl className="card-sm flex flex-col gap-2 p-3 text-sm">
         <div>
           <dt className="font-bold">Empreinte de la graine du casino</dt>
-          <dd className="break-all font-mono text-xs" data-testid="server-hash">
+          <dd className="break-all font-mono text-sm" data-testid="server-hash">
             {s.serverHash}
           </dd>
         </div>
@@ -74,9 +74,9 @@ export function FairPanel() {
           />
         </label>
         {!valid && (
-          <p className="text-xs font-bold">1 à 32 caractères parmi A-Z, a-z, 0-9, - et _.</p>
+          <p className="text-sm font-bold">1 à 32 caractères parmi A-Z, a-z, 0-9, - et _.</p>
         )}
-        <button className="btn btn-lilac" disabled={busy || !valid}>
+        <button className="btn btn-brass" disabled={busy || !valid}>
           Changer de graine (révèle l’ancienne)
         </button>
       </form>
@@ -87,7 +87,7 @@ export function FairPanel() {
           </h3>
           <ul className="flex flex-col gap-2">
             {s.revealed.map((r) => (
-              <li key={r.serverHash} className="card-sm p-2 text-xs">
+              <li key={r.serverHash} className="card-sm p-2 text-sm">
                 <p className="break-all font-mono">{r.serverSeed}</p>
                 <p className="mt-1">
                   {r.nonces} partie{r.nonces > 1 ? 's' : ''} · graine client{' '}
