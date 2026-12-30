@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 /**
- * Design system « glsc.fr » (le même que CONQUEST) : néo-brutalisme joyeux. Fond crème pointillé, contours noirs
+ * Design system « glsc.fr » (le même que Conquest) : néo-brutalisme joyeux. Fond crème pointillé, contours noirs
  * épais, ombres dures décalées, pastels vifs ; titres en Fredoka, texte en Space Grotesk. Plus le vert du tapis.
  */
 const config: Config = {

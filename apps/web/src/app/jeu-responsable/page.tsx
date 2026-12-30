@@ -2,7 +2,7 @@ import { DAILY_LIMITS, JOUEURS_INFO_SERVICE } from '@casino/shared';
 import type { Metadata } from 'next';
 import { LegalPage } from '@/components/LegalPage';
 
-export const metadata: Metadata = { title: 'Jeu responsable · CASINO' };
+export const metadata: Metadata = { title: 'Jeu responsable · Casino' };
 
 export default function JeuResponsable() {
   return (

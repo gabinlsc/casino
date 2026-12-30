@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CASINO — déploiement automatisé sur un VPS Ubuntu/Debian.
+# Casino — déploiement automatisé sur un VPS Ubuntu/Debian.
 #
 # Premier déploiement (en root) :
 #   curl -fsSL https://raw.githubusercontent.com/gabinlsc/casino/main/deploy.sh \
@@ -243,7 +243,7 @@ pick_port WEB_PORT 3200 web
 pick_port API_PORT 3201 server
 if [ "$PROXY_MODE" = nginx ]; then log "Ports locaux : front $WEB_PORT, API $API_PORT"; fi
 
-# Jeux de glsc.fr sur cette machine (+4, Le Président, CONQUEST…) : CASINO partage leurs profils et leurs classements.
+# Jeux de glsc.fr sur cette machine (+4, Le Président, Conquest…) : Casino partage leurs profils et leurs classements.
 # Détecté à chaque déploiement (réseau Docker des jeux présent) ; GLSC_GAMES=0 le désactive (mémorisé), =1 le réactive.
 if [ "$(stored_port GLSC_GAMES)" != 0 ] || [ "${GLSC_GAMES:-}" = 1 ]; then
   if glsc_network_up; then
@@ -335,9 +335,9 @@ if grep -q '^PROXY_MODE=nginx' "$ENV_FILE"; then
   setup_host_nginx "$DOMAIN_FINAL" "$(grep '^WEB_PORT=' "$ENV_FILE" | cut -d= -f2)" "$(grep '^API_PORT=' "$ENV_FILE" | cut -d= -f2)"
 fi
 log "Terminé → https://$DOMAIN_FINAL"
-# Sauvegarde quotidienne de la base (Postgres) : 3 h 37 (CONQUEST sauvegarde à 3 h 17), 14 jours conservés. Idempotent.
+# Sauvegarde quotidienne de la base (Postgres) : 3 h 37 (Conquest sauvegarde à 3 h 17), 14 jours conservés. Idempotent.
 cat >/etc/cron.d/casino-backup <<CRON
-# CASINO : sauvegarde de la base (installé par deploy.sh). Restaurer : deploy.sh restore <fichier>
+# Casino : sauvegarde de la base (installé par deploy.sh). Restaurer : deploy.sh restore <fichier>
 37 3 * * * root INSTALL_DIR=$INSTALL_DIR bash $INSTALL_DIR/infra/backup/backup.sh >>/var/log/casino-backup.log 2>&1
 CRON
 chmod 644 /etc/cron.d/casino-backup

@@ -1,10 +1,10 @@
-# CASINO
+# Casino
 
 Casino virtuel de [glsc.fr](https://glsc.fr), en ligne sur **https://casino.glsc.fr** : machines à sous, roulette,
 blackjack, vidéo poker, baccarat, crash, mines, plinko, dés, roue, tables live et poker Texas Hold'em.
 
 > **Jetons 100 % virtuels.** Ils ne s'achètent pas, ne se retirent pas, ne s'échangent pas et ne se donnent pas entre
-> joueurs. Ils n'ont aucune valeur et ne donnent droit à aucun gain réel. CASINO n'est pas un jeu d'argent : aucune
+> joueurs. Ils n'ont aucune valeur et ne donnent droit à aucun gain réel. Casino n'est pas un jeu d'argent : aucune
 > mise payante, aucun gain convertible. Réservé aux personnes majeures.
 
 ## Stack

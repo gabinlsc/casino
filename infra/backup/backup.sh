@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sauvegarde de la base CASINO (Postgres = source de vérité de tous les soldes ; Redis ne porte que du temps réel).
+# Sauvegarde de la base Casino (Postgres = source de vérité de tous les soldes ; Redis ne porte que du temps réel).
 # Lancé chaque nuit par /etc/cron.d/casino-backup (installé par deploy.sh) ou à la main : deploy.sh backup.
 #   - dump compressé (format custom de pg_dump) dans BACKUP_DIR, écrit d'abord en .part puis renommé :
 #     un dump interrompu n'est jamais pris pour une sauvegarde valide ;

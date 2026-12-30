@@ -2,7 +2,7 @@
   "name": "casino",
   "private": true,
   "version": "0.0.0",
-  "description": "CASINO — casino virtuel de glsc.fr, jetons sans aucune valeur",
+  "description": "Casino — casino virtuel de glsc.fr, jetons sans aucune valeur",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"

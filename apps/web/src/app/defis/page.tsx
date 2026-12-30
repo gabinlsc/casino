@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Rewards } from './Rewards';
 
 export const metadata: Metadata = {
-  title: 'Défis et succès · CASINO',
+  title: 'Défis et succès · Casino',
   description: 'Trois défis par jour et des succès permanents, récompensés en jetons virtuels.',
 };
 

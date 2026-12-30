@@ -42,7 +42,7 @@ export class PrivacyService {
     const out: Record<string, unknown> = {
       exportedAt: new Date().toISOString(),
       about:
-        'Données de ton compte CASINO (https://casino.glsc.fr). Les jetons sont virtuels et n’ont aucune valeur. ' +
+        'Données de ton compte Casino (https://casino.glsc.fr). Les jetons sont virtuels et n’ont aucune valeur. ' +
         'Questions : pro@glsc.fr.',
       account: account ?? null,
       sessions: await one(
