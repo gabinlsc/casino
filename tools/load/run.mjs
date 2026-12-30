@@ -1,4 +1,4 @@
-// Test de charge de CASINO : N joueurs simultanés contre une pile de production (après `pnpm build`).
+// Test de charge de Casino : N joueurs simultanés contre une pile de production (après `pnpm build`).
 //  - 120 profils glsc.fr en 20 Sit & Go (20 tables de poker de 6, qui jouent pour de vrai) ;
 //  - 200 joueurs au crash (mise, attente, encaissement) ;
 //  - 180 joueurs aux dés et aux machines à sous ;

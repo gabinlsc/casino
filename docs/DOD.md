@@ -1,4 +1,4 @@
-# Definition of Done — CASINO
+# Definition of Done — Casino
 
 Deux niveaux :
 
@@ -6,7 +6,7 @@ Deux niveaux :
 2. **Le produit** est évalué contre la liste B. Chaque point indique son état et la preuve qui le justifie.
    ✅ fait et vérifié · ⚠️ fait en partie ou pas encore vérifié en conditions réelles · ❌ pas fait.
 
-Ce document reprend celui de CONQUEST et le complète pour un casino : règles exactes, taux de retour prouvés,
+Ce document reprend celui de Conquest et le complète pour un casino : règles exactes, taux de retour prouvés,
 grand livre sans erreur, tirages vérifiables.
 
 ## A. Pour chaque PR

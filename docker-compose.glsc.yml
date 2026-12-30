@@ -1,4 +1,4 @@
-# Intégration aux jeux de glsc.fr (+4, Le Président, Petit Bac, Vortex, CONQUEST) quand ils tournent sur la même
+# Intégration aux jeux de glsc.fr (+4, Le Président, Petit Bac, Vortex, Conquest) quand ils tournent sur la même
 # machine. Activée automatiquement par deploy.sh si le réseau Docker « glsc-games_default » existe :
 #  - le serveur rejoint ce réseau pour appeler le service de profils (http://profiles:3301, jamais exposé) :
 #    un joueur connecté à son profil sur games.glsc.fr l'est aussi au casino ;

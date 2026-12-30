@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Leaderboards } from './Leaderboards';
 
 export const metadata: Metadata = {
-  title: 'Classements · CASINO',
+  title: 'Classements · Casino',
   description:
     'Fortune du mois, gain de la semaine, classement par jeu, plus gros coups, poker et palmarès des saisons.',
 };

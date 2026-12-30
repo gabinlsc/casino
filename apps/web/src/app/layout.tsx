@@ -4,7 +4,7 @@ import { Shell } from '@/components/Shell';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'CASINO · glsc.fr',
+  title: 'Casino · glsc.fr',
   description:
     'Casino virtuel de glsc.fr : machines à sous, roulette, blackjack, poker… avec des jetons 100 % virtuels, sans aucune valeur.',
 };

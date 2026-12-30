@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalPage } from '@/components/LegalPage';
 
-export const metadata: Metadata = { title: 'Confidentialité · CASINO' };
+export const metadata: Metadata = { title: 'Confidentialité · Casino' };
 
 export default function Confidentialite() {
   return (

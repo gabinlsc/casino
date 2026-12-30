@@ -1,4 +1,4 @@
-# Déployer CASINO sur glsc.fr
+# Déployer Casino sur glsc.fr
 
 Guide pas à pas, depuis Windows (Git Bash) jusqu'à https://casino.glsc.fr en ligne. Compter 15 minutes la première
 fois, dont 5 à 10 minutes de construction des images.

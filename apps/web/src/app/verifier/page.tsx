@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Verifier } from './verifier';
 
 export const metadata: Metadata = {
-  title: 'Vérifier une partie · CASINO',
+  title: 'Vérifier une partie · Casino',
   description:
     'Recalculez dans votre navigateur le résultat de n’importe quelle partie du casino à partir des graines publiées.',
 };

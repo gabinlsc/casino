@@ -25,7 +25,7 @@ export function Header() {
   return (
     <>
       <header className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 py-3">
-        <Link href="/" className="mr-auto font-display text-2xl font-bold uppercase sm:text-3xl">
+        <Link href="/" className="mr-auto font-display text-2xl font-bold sm:text-3xl">
           <span className="hl">Casino</span>
         </Link>
         {user && me.wallet && (

@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LegalPage } from '@/components/LegalPage';
 
-export const metadata: Metadata = { title: 'Mentions légales · CASINO' };
+export const metadata: Metadata = { title: 'Mentions légales · Casino' };
 
 export default function MentionsLegales() {
   return (
     <LegalPage title="Mentions légales" updated="3 décembre 2026">
       <h2>Éditeur</h2>
       <p>
-        CASINO est un jeu gratuit, sans publicité ni achat, édité à titre personnel par Gabin
+        Casino est un jeu gratuit, sans publicité ni achat, édité à titre personnel par Gabin
         LESCOAT. Contact : <a href="mailto:pro@glsc.fr">pro@glsc.fr</a>. Directeur de la publication
         : Gabin LESCOAT.
       </p>
